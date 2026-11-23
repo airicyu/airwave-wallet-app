@@ -87,6 +87,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.airwave.wallet.settings.setCluster
 import com.airwave.wallet.settings.Cluster
+import com.airwave.wallet.home.TokenDetailScreen
 import com.airwave.wallet.theme.AirwaveColors
 
 @Composable
@@ -123,6 +124,7 @@ fun HomeShell(model: WalletModel) {
             HomeDestination.AiSettings -> AiSettingsScreen(model)
             HomeDestination.TxFee -> TxFeeScreen(model)
             HomeDestination.WalletLockSettings -> WalletLockSettingsScreen(model)
+            HomeDestination.TokenDetail -> TokenDetailScreen(model)
         }
     }
     if (model.menuOpen) {

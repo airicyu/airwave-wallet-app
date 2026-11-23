@@ -76,6 +76,9 @@ class WalletModel(app: Application) : AndroidViewModel(app) {
     var menuOpen by mutableStateOf(false)
     var homeStack by mutableStateOf<List<HomeDestination>>(emptyList())
         private set
+    /** Holding id for the token-detail page. It lives only in this session. */
+    var tokenDetailId by mutableStateOf<String?>(null)
+        private set
     var approving by mutableStateOf(false)
         internal set
     /** Sign-and-send stays on the screen when submit fails. The session paints the failure. */
@@ -221,7 +224,13 @@ class WalletModel(app: Application) : AndroidViewModel(app) {
         secretStates = emptyMap()
         holdings.clear()
         activity.clear()
+        tokenDetailId = null
         route = if (store.exists()) Route.Unlock else Route.Setup
+    }
+
+    fun openTokenDetail(id: String) {
+        tokenDetailId = id
+        push(HomeDestination.TokenDetail)
     }
 
     fun push(destination: HomeDestination) {
@@ -232,12 +241,14 @@ class WalletModel(app: Application) : AndroidViewModel(app) {
     fun pop() {
         val leaving = homeStack.lastOrNull()
         if (leaving == HomeDestination.CombinedCreate) combinedDraft = null
+        if (leaving == HomeDestination.TokenDetail) tokenDetailId = null
         homeStack = if (homeStack.isEmpty()) homeStack else homeStack.dropLast(1)
         if (homeStack.isEmpty()) syncHoldings(refresh = false)
     }
 
     fun popToHome() {
         homeStack = emptyList()
+        tokenDetailId = null
         syncHoldings(refresh = false)
     }
 

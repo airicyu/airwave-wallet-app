@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.0
+
+### Token detail
+
+Tapping an asset row opens a read-only page for that holding, matching the web token detail. It shows the name, icon, and formatted amount. Native mint says Native. A token mint is shortened and can be copied in full. Send appears only when that account can sign, and tapping it does not navigate.
+
+---
+
 ## 0.11.0 — 2026-11-17
 
 ### Home activity

@@ -11,6 +11,7 @@ import com.airwave.wallet.shell.HomeDestination
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.airwave.wallet.R
@@ -76,7 +78,9 @@ fun HomeAssetsScreen(model: WalletModel) {
                 Text(model.t("assets.failed"), color = AirwaveColors.Danger)
             }
             HoldingPhase.Ready, HoldingPhase.Idle -> {
-                snapshot.rows.forEach { TokenRow(it) }
+                snapshot.rows.forEach { row ->
+                    TokenRow(row, onClick = { model.openTokenDetail(row.id) })
+                }
             }
         }
     }
@@ -105,19 +109,20 @@ internal fun HoldingsSkipped(model: WalletModel) {
 }
 
 @Composable
-private fun TokenRow(row: HoldingRow) {
+private fun TokenRow(row: HoldingRow, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(AirwaveColors.Fill)
             .border(1.dp, AirwaveColors.Stroke, RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         TrustSlot(row)
-        TokenIcon(row.iconUrl)
+        TokenIcon(row.iconUrl, 40.dp)
         Column(Modifier.weight(1f)) {
             Text(
                 row.name,
@@ -186,7 +191,7 @@ internal fun HoldingShield(score: String?) {
 }
 
 @Composable
-private fun TokenIcon(url: String?) {
+internal fun TokenIcon(url: String?, size: Dp) {
     var bitmap by remember(url) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(url) {
         bitmap = null
@@ -194,7 +199,7 @@ private fun TokenIcon(url: String?) {
         bitmap = withContext(Dispatchers.IO) { TokenIconLoader.bitmap(url)?.asImageBitmap() }
     }
     Box(
-        Modifier.size(40.dp).clip(CircleShape).background(AirwaveColors.Bg),
+        Modifier.size(size).clip(CircleShape).background(AirwaveColors.Bg),
         contentAlignment = Alignment.Center,
     ) {
         if (bitmap != null) {

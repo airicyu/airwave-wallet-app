@@ -35,4 +35,5 @@ enum class HomeDestination {
     AiSettings,
     TxFee,
     WalletLockSettings,
+    TokenDetail,
 }
