@@ -79,6 +79,16 @@ class WalletModel(app: Application) : AndroidViewModel(app) {
     /** Holding id for the token-detail page. It lives only in this session. */
     var tokenDetailId by mutableStateOf<String?>(null)
         private set
+    /** Amount typed on the in-wallet send form. Memory only. */
+    var sendAmount by mutableStateOf("")
+        private set
+    /** Recipient typed on the in-wallet send form. Memory only. */
+    var sendRecipient by mutableStateOf("")
+        private set
+    var sendBusy by mutableStateOf(false)
+    var sendError by mutableStateOf<String?>(null)
+    var sendTx by mutableStateOf<ByteArray?>(null)
+    var sendSig by mutableStateOf<String?>(null)
     var approving by mutableStateOf(false)
         internal set
     /** Sign-and-send stays on the screen when submit fails. The session paints the failure. */
@@ -225,12 +235,36 @@ class WalletModel(app: Application) : AndroidViewModel(app) {
         holdings.clear()
         activity.clear()
         tokenDetailId = null
+        clearSendForm()
         route = if (store.exists()) Route.Unlock else Route.Setup
     }
 
     fun openTokenDetail(id: String) {
         tokenDetailId = id
         push(HomeDestination.TokenDetail)
+    }
+
+    fun openTokenSend() {
+        sendAmount = ""
+        sendRecipient = ""
+        push(HomeDestination.TokenSend)
+    }
+
+    fun updateSendAmount(value: String) {
+        sendAmount = value
+    }
+
+    fun updateSendRecipient(value: String) {
+        sendRecipient = value
+    }
+
+    fun clearSendForm() {
+        sendAmount = ""
+        sendRecipient = ""
+        sendTx = null
+        sendSig = null
+        sendError = null
+        sendBusy = false
     }
 
     fun push(destination: HomeDestination) {
@@ -242,6 +276,7 @@ class WalletModel(app: Application) : AndroidViewModel(app) {
         val leaving = homeStack.lastOrNull()
         if (leaving == HomeDestination.CombinedCreate) combinedDraft = null
         if (leaving == HomeDestination.TokenDetail) tokenDetailId = null
+        if (leaving == HomeDestination.TokenSend) clearSendForm()
         homeStack = if (homeStack.isEmpty()) homeStack else homeStack.dropLast(1)
         if (homeStack.isEmpty()) syncHoldings(refresh = false)
     }
@@ -249,6 +284,7 @@ class WalletModel(app: Application) : AndroidViewModel(app) {
     fun popToHome() {
         homeStack = emptyList()
         tokenDetailId = null
+        clearSendForm()
         syncHoldings(refresh = false)
     }
 

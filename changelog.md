@@ -1,6 +1,14 @@
 # Changelog
 
-## 0.12.0
+## 0.13.0 — 2026-11-28
+
+### Send a token
+
+From token detail, Send opens a form for that holding. Confirm builds one version-1 transfer with the stored priority fee, shows the tracing-ring wait, then signs and submits. Success returns to assets. Failure stays on the form. External signing still uses the approval screen.
+
+---
+
+## 0.12.0 — 2026-11-27
 
 ### Token detail
 

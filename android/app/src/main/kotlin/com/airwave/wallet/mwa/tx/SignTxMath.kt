@@ -24,6 +24,16 @@ object SignTxMath {
         return micro.add(unit.subtract(BigInteger.ONE)).divide(unit)
     }
 
+    /**
+     * Compute-unit limit for an in-wallet version-1 send.
+     * Matches the web wallet: ceil(units × 5 / 4) + 6000, then clamped to 10,000..1,400,000.
+     */
+    fun v1SendLimit(unitsConsumed: Long): Long {
+        if (unitsConsumed < 0) return 10_000L
+        val withMargin = ceilMul(unitsConsumed, 5, 4) + 6_000L
+        return withMargin.coerceIn(10_000L, CU_LIMIT_MAX)
+    }
+
     fun suggestLimit(unitsConsumed: Long, originalLimit: Long?): Long {
         val fromUsage = ceilMul(unitsConsumed, 11, 10)
         val base = if (originalLimit != null) maxOf(fromUsage, originalLimit) else fromUsage

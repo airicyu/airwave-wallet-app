@@ -88,6 +88,8 @@ import androidx.compose.ui.unit.dp
 import com.airwave.wallet.settings.setCluster
 import com.airwave.wallet.settings.Cluster
 import com.airwave.wallet.home.TokenDetailScreen
+import com.airwave.wallet.home.SendPickScreen
+import com.airwave.wallet.home.TokenSendScreen
 import com.airwave.wallet.theme.AirwaveColors
 
 @Composable
@@ -125,6 +127,8 @@ fun HomeShell(model: WalletModel) {
             HomeDestination.TxFee -> TxFeeScreen(model)
             HomeDestination.WalletLockSettings -> WalletLockSettingsScreen(model)
             HomeDestination.TokenDetail -> TokenDetailScreen(model)
+            HomeDestination.TokenSend -> TokenSendScreen(model)
+            HomeDestination.SendPickAddress -> SendPickScreen(model)
         }
     }
     if (model.menuOpen) {

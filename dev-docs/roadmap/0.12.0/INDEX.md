@@ -1,6 +1,6 @@
 # 0.12.0 — Token detail
 
-- **Status:** `in progress`. Matches the roadmap table.
+- **Status:** `shipped` (2026-11-27). Matches the roadmap table. Changelog: [`changelog.md`](../../../changelog.md) heading `0.12.0 — 2026-11-27`.
 - **Previous:** [0.11.0](../0.11.0/INDEX.md) (home activity and the settings fee page, shipped). Assets, accounts, and MWA stay as shipped.
 - **Design demo:** [`wallet-overall-v1.html`](../../design-demos/wallet-overall-v1.html) phone frame `token-detail`. The back control, centered token name, 64dp icon, the name again under the icon, the send control, and the two meta rows are the visual contract. The demo's Solana sample is not the product data. The muted overflow glyph is drawn. This version does not open the `send` frame.
 

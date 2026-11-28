@@ -73,7 +73,7 @@ fun TokenDetailScreen(model: WalletModel) {
                     Modifier
                         .padding(top = 8.dp)
                         .border(1.dp, AirwaveColors.Stroke, RoundedCornerShape(8.dp))
-                        .clickable {}
+                        .clickable { model.openTokenSend() }
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
