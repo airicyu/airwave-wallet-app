@@ -7,7 +7,6 @@ package com.airwave.wallet.home
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,7 +17,6 @@ import com.airwave.wallet.account.activeAccount
 import com.airwave.wallet.ui.CopyIcon
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,10 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.airwave.wallet.R
@@ -56,7 +50,7 @@ fun TokenDetailScreen(model: WalletModel) {
     }
     if (row == null) return
     Column(Modifier.fillMaxSize()) {
-        DetailTop(model, row.name)
+        HomeBackBar(model, row.name)
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -73,7 +67,7 @@ fun TokenDetailScreen(model: WalletModel) {
                     Modifier
                         .padding(top = 8.dp)
                         .border(1.dp, AirwaveColors.Stroke, RoundedCornerShape(8.dp))
-                        .clickable {}
+                        .clickable { model.openTokenSend() }
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -92,35 +86,6 @@ fun TokenDetailScreen(model: WalletModel) {
             MetaRow(model.t("tokenDetail.amount"), BaseUnits.formatBaseUnits(row.raw, row.decimals) + " " + row.symbol)
             MintRow(model, row)
         }
-    }
-}
-
-@Composable
-private fun DetailTop(model: WalletModel, title: String) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(
-            onClick = { model.pop() },
-            modifier = Modifier.semantics { contentDescription = model.t("menu.back") },
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_stroke_back),
-                contentDescription = null,
-                tint = AirwaveColors.Text,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-        Text(
-            title,
-            color = AirwaveColors.Text,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 16.sp,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f),
-        )
-        Box(Modifier.size(48.dp))
     }
 }
 

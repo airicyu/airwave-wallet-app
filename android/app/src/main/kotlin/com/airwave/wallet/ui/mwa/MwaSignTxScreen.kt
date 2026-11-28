@@ -4,8 +4,6 @@
  */
 package com.airwave.wallet.ui.mwa
 import com.airwave.wallet.session.WalletModel
-import com.airwave.wallet.session.approve
-import com.airwave.wallet.session.reject
 import com.airwave.wallet.session.WalletOperationKind
 import com.airwave.wallet.session.WalletOperationRequest
 
@@ -67,9 +65,33 @@ import com.airwave.wallet.theme.AirwaveColors
 import com.airwave.wallet.vault.BurnerKeys
 import java.math.BigInteger
 
+/**
+ * The transaction bytes and refresh action behind [SignTxBody].
+ * MWA and in-wallet send each supply their own host. This type does not sign.
+ */
+internal interface TxApprovalSurface {
+    val signUi: SignTxUi?
+    val working: ByteArray
+    fun refresh(userLimit: Long?, userPrice: Long?, userPriority: BigInteger?)
+}
+
+internal fun MwaSession.asApprovalSurface(): TxApprovalSurface = object : TxApprovalSurface {
+    override val signUi: SignTxUi? get() = this@asApprovalSurface.signUi
+    override val working: ByteArray get() = signBytes.working
+    override fun refresh(userLimit: Long?, userPrice: Long?, userPriority: BigInteger?) {
+        refreshSignTx(userLimit, userPrice, userPriority)
+    }
+}
+
 @Composable
-internal fun SignTxBody(model: WalletModel, pending: WalletOperationRequest, session: MwaSession) {
-    val ui = session.signUi
+internal fun SignTxBody(
+    model: WalletModel,
+    pending: WalletOperationRequest,
+    surface: TxApprovalSurface,
+    onReject: () -> Unit,
+    onApprove: () -> Unit,
+) {
+    val ui = surface.signUi
     var openFee by remember { mutableStateOf(false) }
     var openIx by remember { mutableStateOf(false) }
     var openFail by remember { mutableStateOf(true) }
@@ -126,9 +148,9 @@ internal fun SignTxBody(model: WalletModel, pending: WalletOperationRequest, ses
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(model.t("mwa.signTx.changes"), color = AirwaveColors.Text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.weight(1f))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        ToolButton(R.drawable.ic_stroke_refresh, model.t("assets.refresh"), explorer = false) { session.refreshSignTx(null, null, null) }
-                        ToolButton(R.drawable.ic_stroke_external, model.t("mwa.signTx.inspector"), inspectorUrl(session, model) != null, explorer = true) {
-                            val url = inspectorUrl(session, model) ?: return@ToolButton
+                        ToolButton(R.drawable.ic_stroke_refresh, model.t("assets.refresh"), explorer = false) { surface.refresh(null, null, null) }
+                        ToolButton(R.drawable.ic_stroke_external, model.t("mwa.signTx.inspector"), inspectorUrl(surface, model) != null, explorer = true) {
+                            val url = inspectorUrl(surface, model) ?: return@ToolButton
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                         }
                         }
@@ -185,7 +207,7 @@ internal fun SignTxBody(model: WalletModel, pending: WalletOperationRequest, ses
                             }
                             Text(total, color = AirwaveColors.Text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                         }
-                        if (openFee) FeeEditor(model, session, ui, limitDraft, secondDraft, { limitDraft = it }, { secondDraft = it })
+                        if (openFee) FeeEditor(model, surface, ui, limitDraft, secondDraft, { limitDraft = it }, { secondDraft = it })
                     }
                 }
                 Row(
@@ -196,7 +218,7 @@ internal fun SignTxBody(model: WalletModel, pending: WalletOperationRequest, ses
                     DisclosureChevron(openIx)
                     Text(model.t("mwa.signTx.instructions"), color = AirwaveColors.TextMuted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
-                if (openIx) InstructionCard(model, session)
+                if (openIx) InstructionCard(model, surface)
             }
             }
         }
@@ -205,8 +227,8 @@ internal fun SignTxBody(model: WalletModel, pending: WalletOperationRequest, ses
             primary = model.t("mwa.approve"),
             enabled = !model.approving && !model.approvalSettled,
             primaryEnabled = mismatch == null && !model.approving && !model.approvalSettled,
-            onGhost = { model.reject() },
-            onPrimary = { model.approve() },
+            onGhost = onReject,
+            onPrimary = onApprove,
         )
     }
 }
@@ -297,7 +319,7 @@ private fun RowScope.CuField(label: String, value: String, enabled: Boolean, onV
 @Composable
 private fun FeeEditor(
     model: WalletModel,
-    session: MwaSession,
+    surface: TxApprovalSurface,
     ui: SignTxUi,
     limitDraft: String,
     secondDraft: String,
@@ -342,7 +364,7 @@ private fun FeeEditor(
                 .background(fill)
                 .border(1.dp, border, shape)
                 .clickable(enabled = canApply) {
-                    session.refreshSignTx(limit, if (ui.v1) null else second?.toLong(), if (ui.v1) second else null)
+                    surface.refresh(limit, if (ui.v1) null else second?.toLong(), if (ui.v1) second else null)
                 },
             contentAlignment = Alignment.Center,
         ) {
@@ -356,8 +378,8 @@ private fun FeeEditor(
 }
 
 @Composable
-private fun InstructionCard(model: WalletModel, session: MwaSession) {
-    val tx = SignTxWire.compiled(session.signBytes.working)
+private fun InstructionCard(model: WalletModel, surface: TxApprovalSurface) {
+    val tx = SignTxWire.compiled(surface.working)
     val rows = SignTxIx.show(tx)
     var openRaw by remember { mutableStateOf(false) }
     Column(Modifier.elevatedCard(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -387,13 +409,13 @@ private fun InstructionCard(model: WalletModel, session: MwaSession) {
             Text(model.t("mwa.signTx.rawTx"), color = AirwaveColors.TextMuted, fontSize = 12.sp)
         }
         if (openRaw) {
-            Text(session.signBytes.working.joinToString("") { "%02x".format(it) }, color = AirwaveColors.TextMuted, fontSize = 11.sp)
+            Text(surface.working.joinToString("") { "%02x".format(it) }, color = AirwaveColors.TextMuted, fontSize = 11.sp)
         }
     }
 }
 
-private fun inspectorUrl(session: MwaSession, model: WalletModel): String? {
-    val message = SignTxWire.messageBytes(session.signBytes.working) ?: return null
+private fun inspectorUrl(surface: TxApprovalSurface, model: WalletModel): String? {
+    val message = SignTxWire.messageBytes(surface.working) ?: return null
     val cluster = if (model.settings.cluster.name == "Devnet") "devnet" else "mainnet-beta"
     val b64 = android.util.Base64.encodeToString(message, android.util.Base64.NO_WRAP)
     return "https://explorer.solana.com/tx/inspector?cluster=$cluster&message=" + java.net.URLEncoder.encode(b64, "UTF-8")

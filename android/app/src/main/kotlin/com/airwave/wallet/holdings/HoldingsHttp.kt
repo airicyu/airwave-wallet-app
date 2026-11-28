@@ -1,7 +1,7 @@
 package com.airwave.wallet.holdings
 
+import com.airwave.wallet.solana.SolanaRpc
 import org.json.JSONArray
-import org.json.JSONObject
 import java.io.BufferedReader
 import java.net.HttpURLConnection
 import java.net.URL
@@ -25,26 +25,5 @@ object HoldingsHttp {
         null
     }
 
-    fun rpc(url: String, method: String, params: JSONArray): String? = try {
-        val body = JSONObject()
-            .put("jsonrpc", "2.0")
-            .put("id", 1)
-            .put("method", method)
-            .put("params", params)
-            .toString()
-        val connection = URL(url).openConnection() as HttpURLConnection
-        try {
-            connection.requestMethod = "POST"
-            connection.doOutput = true
-            connection.setRequestProperty("Content-Type", "application/json")
-            connection.outputStream.use { it.write(body.encodeToByteArray()) }
-            val code = connection.responseCode
-            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-            stream?.bufferedReader()?.use(BufferedReader::readText)
-        } finally {
-            connection.disconnect()
-        }
-    } catch (_: Exception) {
-        null
-    }
+    fun rpc(url: String, method: String, params: JSONArray): String? = SolanaRpc.post(url, method, params)
 }

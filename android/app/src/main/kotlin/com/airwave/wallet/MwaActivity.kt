@@ -1,6 +1,7 @@
 package com.airwave.wallet
 import com.airwave.wallet.shell.UnlockScreen
 import com.airwave.wallet.session.WalletModel
+import com.airwave.wallet.session.approve
 import com.airwave.wallet.session.reject
 
 import android.content.Intent
@@ -30,6 +31,7 @@ import androidx.activity.compose.BackHandler
 import com.airwave.wallet.ui.mwa.ConnectBody
 import com.airwave.wallet.ui.mwa.SignMessageBody
 import com.airwave.wallet.ui.mwa.SignTxBody
+import com.airwave.wallet.ui.mwa.asApprovalSurface
 
 /**
  * Dedicated MWA host Activity.
@@ -68,11 +70,11 @@ class MwaActivity : ComponentActivity() {
                             SignMessageBody(wallet, step.request)
                         is MwaStep.SignTransactionApproval -> {
                             BackHandler { wallet.reject() }
-                            SignTxBody(wallet, step.request, session.screen)
+                            SignTxBody(wallet, step.request, session.screen.asApprovalSurface(), { wallet.reject() }, { wallet.approve() })
                         }
                         is MwaStep.SignAndSendApproval -> {
                             BackHandler { wallet.reject() }
-                            SignTxBody(wallet, step.request, session.screen)
+                            SignTxBody(wallet, step.request, session.screen.asApprovalSurface(), { wallet.reject() }, { wallet.approve() })
                         }
                         is MwaStep.WatchBlocked -> WatchNotice(step.message)
                         MwaStep.Finished,

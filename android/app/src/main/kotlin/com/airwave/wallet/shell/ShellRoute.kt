@@ -36,4 +36,6 @@ enum class HomeDestination {
     TxFee,
     WalletLockSettings,
     TokenDetail,
+    TokenSend,
+    SendPickAddress,
 }
