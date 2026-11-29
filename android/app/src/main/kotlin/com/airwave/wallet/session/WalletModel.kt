@@ -19,6 +19,8 @@ import com.airwave.wallet.home.ActivityModel
 import com.airwave.wallet.holdings.HoldingsModel
 import com.airwave.wallet.settings.persistSettings
 import com.airwave.wallet.account.persistVault
+import com.airwave.wallet.addressbook.AddressBookFile
+import com.airwave.wallet.addressbook.AddressBookStore
 import com.airwave.wallet.settings.SettingsStore
 import com.airwave.wallet.ui.SecretFieldId
 import com.airwave.wallet.ui.SecretFieldState
@@ -34,6 +36,7 @@ import com.airwave.wallet.vault.VaultStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.io.File
 import java.util.UUID
 import javax.crypto.AEADBadTagException
 
@@ -45,6 +48,7 @@ class WalletModel(app: Application) : AndroidViewModel(app) {
     internal val store = VaultStore(app)
     internal val cipher = VaultCipher()
     internal val settingsStore = SettingsStore(app)
+    internal val addressBookStore = AddressBookStore(File(app.filesDir, "airwave.addressBook.v1"))
     internal var passwordChars: CharArray? = null
     internal var signingSeed: ByteArray? = null
     private var lastUserActivityAt = System.currentTimeMillis()
@@ -73,6 +77,9 @@ class WalletModel(app: Application) : AndroidViewModel(app) {
         internal set
     var settings by mutableStateOf(settingsStore.read())
         internal set
+    var addressBook by mutableStateOf(addressBookStore.load())
+        internal set
+    var addressBookEditId by mutableStateOf<String?>(null)
     var menuOpen by mutableStateOf(false)
     var homeStack by mutableStateOf<List<HomeDestination>>(emptyList())
         private set
@@ -277,6 +284,7 @@ class WalletModel(app: Application) : AndroidViewModel(app) {
         if (leaving == HomeDestination.CombinedCreate) combinedDraft = null
         if (leaving == HomeDestination.TokenDetail) tokenDetailId = null
         if (leaving == HomeDestination.TokenSend) clearSendForm()
+        if (leaving == HomeDestination.AddressBookRename) addressBookEditId = null
         homeStack = if (homeStack.isEmpty()) homeStack else homeStack.dropLast(1)
         if (homeStack.isEmpty()) syncHoldings(refresh = false)
     }

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.14.0 — 2026-11-29
+
+### Address book
+
+The menu address book saves a name and a Solana address in `airwave.addressBook.v1`, separate from the vault. The list can add, rename, and delete a card. On send, Choose address → Address book fills the recipient from that file. A file that does not parse is left on disk and shown as one error line.
+
+### Send wait copy
+
+While an in-wallet send is waiting, the tracing ring stays, and the screen also shows Confirming and Waiting for confirmation, the same two lines as the web send-status card.
+
+---
+
 ## 0.13.0 — 2026-11-28
 
 ### Send a token

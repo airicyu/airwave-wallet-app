@@ -115,7 +115,9 @@ fun HomeShell(model: WalletModel) {
             HomeDestination.AccountManage -> AccountManageScreen(model)
             HomeDestination.AccountReveal -> AccountRevealScreen(model)
             HomeDestination.CombinedMembers -> CombinedMembersScreen(model)
-            HomeDestination.EmptyAddressBook -> EmptyScreen(model, "menu.addressBook", "empty.addressBook")
+            HomeDestination.AddressBook -> com.airwave.wallet.addressbook.AddressBookListScreen(model)
+            HomeDestination.AddressBookAdd -> com.airwave.wallet.addressbook.AddressBookAddScreen(model)
+            HomeDestination.AddressBookRename -> com.airwave.wallet.addressbook.AddressBookRenameScreen(model)
             HomeDestination.EmptyConnected -> EmptyScreen(model, "menu.connectedSites", "empty.connectedSites")
             HomeDestination.EmptyAbout -> EmptyScreen(model, "menu.about", "empty.about")
             HomeDestination.Network -> NetworkScreen(model)
@@ -266,7 +268,7 @@ private fun HamburgerMenu(model: WalletModel) {
             MenuSheetTopBar(model)
             HorizontalDivider(color = AirwaveColors.StrokeSoft)
             menuRow(model, "menu.accounts", Icons.Default.People) { model.push(HomeDestination.Accounts) }
-            menuRow(model, "menu.addressBook", Icons.Default.MenuBook) { model.push(HomeDestination.EmptyAddressBook) }
+            menuRow(model, "menu.addressBook", Icons.Default.MenuBook) { model.push(HomeDestination.AddressBook) }
             menuRow(model, "menu.network", Icons.Default.Public) { model.push(HomeDestination.Network) }
             menuRow(model, "menu.settings", Icons.Default.Settings) { model.push(HomeDestination.SettingsHub) }
             menuRow(model, "menu.connectedSites", Icons.Default.Link) { model.push(HomeDestination.EmptyConnected) }

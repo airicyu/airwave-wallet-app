@@ -152,7 +152,7 @@ Tests are the commands or manual checks that **this version's INDEX** names. Man
 | **All Tracks done** | Run this version's agreed commands. If there is no command, complete each INDEX manual check and record the result |
 | **Around implementation review** | Run the same set again. Write the result into implementation-review |
 
-When screen behavior changes: walk that flow with `flutter run` on one target from `flutter devices`. A static screenshot is not enough. If no device can run the app right now, write which acceptance items were not walked on a device.
+When screen behavior changes: install the debug build on an emulator or device, walk that flow, capture screens with `adb exec-out screencap`, and read those images. A static screenshot without walking the flow is not enough. If no device can run the app right now, write which acceptance items were not walked on a device. See `.cursor/rules/android-ui-verify.mdc`.
 
 When introducing a test runner, the changelog, or a global contract file, update the GUIDELINES "Ship files" table, and keep root `changelog.md` consistent with the version number.
 

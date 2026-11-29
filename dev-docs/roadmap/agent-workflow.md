@@ -153,6 +153,6 @@ Tracks: A, B, …
 
 * **UI copy.** Errors and empty states are one short sentence. Buttons are verbs. See [design-principles.md](../design-principles.md).
 * **Widget ownership.** The parent creates and disposes. A child does not outlive the approval that spawned it.
-* **Manual test.** Run the flow with `flutter run` on a device from `flutter devices`. A single screenshot is not the hand-test.
+* **Manual test.** Install the debug build on an emulator or device (`./gradlew :app:installDebug`), walk the affected flow, and capture screens with `adb exec-out screencap`. Read those images; a single static screenshot is not the hand-test. See [`.cursor/rules/android-ui-verify.mdc`](../../.cursor/rules/android-ui-verify.mdc).
 * **Dependencies.** A new package needs a sentence in `reasoning`.
 * **Version delivery.** The steps and the copy-paste prompts live in `.agents/skills/version-delivery/`.

@@ -27,7 +27,7 @@ import com.airwave.wallet.session.WalletModel
 import com.airwave.wallet.theme.AirwaveColors
 
 @Composable
-internal fun HomeBackBar(model: WalletModel, title: String) {
+fun HomeBackBar(model: WalletModel, title: String) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,

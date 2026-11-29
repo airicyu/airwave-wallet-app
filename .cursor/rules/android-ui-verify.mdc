@@ -1,0 +1,48 @@
+---
+description: After UI changes, run the app on an emulator or device, capture screens with adb, and inspect those images before calling the work done.
+alwaysApply: true
+---
+
+# Android UI verification
+
+Lint, Gradle compile, and unit tests do not prove that a screen works. The agent cannot see the Android emulator or device window unless a screenshot file is captured and then read.
+
+After any change that affects a user-visible screen:
+
+1. Install and launch this change's debug build on a running Android emulator or a connected device:
+
+   ```bash
+   cd android
+   ./gradlew :app:installDebug
+   adb shell monkey -p com.airwave.wallet -c android.intent.category.LAUNCHER 1
+   ```
+
+2. Walk the affected flow on the device (not only open one screen). Confirm the main actions complete, and that the UI is not blank, misaligned, or crashing.
+
+3. After each important step, capture the screen to a PNG and **read that image** before deciding the step passed. Do not claim you looked at the emulator window. The agent only sees the PNG after it is written and opened.
+
+   - macOS / Linux:
+
+     ```bash
+     mkdir -p dev-docs/.ui-captures
+     adb exec-out screencap -p > dev-docs/.ui-captures/<step>.png
+     ```
+
+   - Windows PowerShell (plain `>` corrupts the PNG):
+
+     ```powershell
+     New-Item -ItemType Directory -Force -Path dev-docs\.ui-captures | Out-Null
+     cmd /c "adb exec-out screencap -p > dev-docs\.ui-captures\<step>.png"
+     ```
+
+4. In the report, attach the captures and say what is actually visible on each one (screen, main controls, and the result of the action).
+
+5. If a Maestro flow or Android instrumented UI test covers the change, run it, and it must pass.
+
+Do not claim the work is done, and do not commit, until the steps above are finished.
+
+If the change is docs, copy, or pure logic with no visible UI effect, the emulator may be skipped. The report must state that reason.
+
+If no emulator or device is available, do not invent a passing result. Report which acceptance items were not walked on a device.
+
+`dev-docs/.ui-captures/` is gitignored. Do not commit screenshot files unless the user asks.

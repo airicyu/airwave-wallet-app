@@ -132,8 +132,25 @@ fun TokenSendScreen(model: WalletModel) {
         )
     }
     if (model.sendBusy) {
-        Box(Modifier.fillMaxSize().background(AirwaveColors.Bg), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.fillMaxSize().background(AirwaveColors.Bg),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
             SendAurora()
+            Text(
+                model.t("approval.confirming"),
+                color = AirwaveColors.Text,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = 18.dp),
+            )
+            Text(
+                model.t("approval.waitingChain"),
+                color = AirwaveColors.TextMuted,
+                fontSize = 14.sp,
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
     }
     }
@@ -151,11 +168,10 @@ fun SendPickScreen(model: WalletModel) {
             TabChip(model.t("addressCards.tabCards"), tab == 1, Modifier.weight(1f)) { tab = 1 }
         }
         if (tab == 1) {
-            Text(
-                model.t("addressCards.empty"),
-                color = AirwaveColors.TextMuted,
-                modifier = Modifier.padding(20.dp),
-            )
+            com.airwave.wallet.addressbook.AddressBookPickRows(model) { address ->
+                model.updateSendRecipient(address)
+                model.pop()
+            }
         } else if (rows.isEmpty()) {
             Text(
                 model.t("send.pickNone"),
