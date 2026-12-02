@@ -6,9 +6,11 @@ import com.airwave.wallet.session.WalletOperationRequest
 
 import com.airwave.wallet.account.activeAccount
 import com.airwave.wallet.vault.BurnerKeys
+import com.solana.mobilewalletadapter.common.signin.SignInWithSolana
 import com.solana.mobilewalletadapter.walletlib.scenario.AuthorizeRequest
 import com.solana.mobilewalletadapter.walletlib.scenario.AuthorizedAccount
 import com.solana.mobilewalletadapter.walletlib.scenario.ReauthorizeRequest
+import com.solana.mobilewalletadapter.walletlib.scenario.SignInResult
 import com.airwave.wallet.mwa.tx.SignTxBytes
 import com.airwave.wallet.mwa.tx.SignTxWire
 import com.airwave.wallet.solana.SolanaJsonRpc
@@ -23,8 +25,14 @@ import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters
  * It does not own the Scenario or the screen step. The session applies the result.
  */
 object MwaOffers {
-    fun authorize(request: AuthorizeRequest, model: WalletModel): WalletOperationRequest {
+    fun authorize(request: AuthorizeRequest, model: WalletModel): WalletOperationRequest? {
         val label = model.activeAccount()?.label.orEmpty()
+        val statement = signInStatement(request.signInPayload, model.address)
+        if (request.signInPayload != null && statement == null) {
+            request.completeWithDecline()
+            return null
+        }
+        val accountKey = model.address?.let { addressKey(it) }
         return WalletOperationRequest(
             kind = WalletOperationKind.Authorize,
             identityName = request.identityName.orEmpty(),
@@ -32,30 +40,69 @@ object MwaOffers {
             chain = request.chain.orEmpty(),
             accountLabel = label,
             accountShort = BurnerKeys.short(model.address.orEmpty()),
-            approve = { secret -> ApprovalResult.Bytes(publicKey(secret)) },
+            messageUtf8 = statement,
+            approve = { secret ->
+                val key = publicKey(secret)
+                if (statement == null) {
+                    ApprovalResult.Bytes(key)
+                } else if (accountKey == null || !key.contentEquals(accountKey)) {
+                    ApprovalResult.Failed
+                } else {
+                    ApprovalResult.Bytes(BurnerKeys.sign(secret, statement.toByteArray(Charsets.UTF_8)))
+                }
+            },
             finish = { result ->
                 when (result) {
-                    is ApprovalResult.Bytes -> request.completeWithAuthorize(
-                        arrayOf(
-                            AuthorizedAccount(
-                                result.value,
-                                BurnerKeys.base58(result.value),
-                                "base58",
-                                label,
+                    is ApprovalResult.Bytes -> {
+                        val key = if (statement == null) result.value else accountKey
+                        if (key == null) {
+                            request.completeWithDecline()
+                        } else {
+                            val signIn = statement?.let {
+                                SignInResult(key, it.toByteArray(Charsets.UTF_8), result.value, "ed25519")
+                            }
+                            request.completeWithAuthorize(
+                                arrayOf(
+                                    AuthorizedAccount(
+                                        key,
+                                        BurnerKeys.base58(key),
+                                        "base58",
+                                        label,
+                                        null,
+                                        null,
+                                        null,
+                                    ),
+                                ),
                                 null,
-                                null,
-                                null,
-                            ),
-                        ),
-                        null,
-                        "web".toByteArray(),
-                        null,
-                    )
+                                "web".toByteArray(),
+                                signIn,
+                            )
+                        }
+                    }
                     else -> request.completeWithDecline()
                 }
             },
         )
     }
+
+    /** The SIWS sentence for this account, or null when the payload cannot be composed. */
+    fun signInStatement(payload: SignInWithSolana.Payload?, address: String?): String? {
+        if (payload == null) return null
+        val key = address?.let { addressKey(it) } ?: return null
+        return try {
+            payload.prepareMessage(key)
+        } catch (_: RuntimeException) {
+            null
+        }
+    }
+
+    private fun addressKey(address: String): ByteArray? =
+        try {
+            val key = BurnerKeys.base58Decode(address)
+            if (key.size == 32) key else null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
 
     fun reauthorize(request: ReauthorizeRequest): WalletOperationRequest =
         WalletOperationRequest(
@@ -84,7 +131,7 @@ object MwaOffers {
             return null
         }
         val bytes = payloads!![0]
-        val shown = MwaPayloads.display(bytes)
+        val shown = MwaPayloads.signMessageDisplay(bytes)
         val account = model.activeAccount()
         return WalletOperationRequest(
             kind = WalletOperationKind.SignMessage,

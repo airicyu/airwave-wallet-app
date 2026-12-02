@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.16.0 — 2026-12-03
+
+### Off-chain message display
+
+A version 1 Solana off-chain message on `sign_messages` shows its UTF-8 body on the Sign message card. The collapsed raw hex is that body. Approve still signs the original bytes, including the preamble.
+
+### Sign in
+
+An authorize request that includes `sign_in_payload` opens Sign in. The card is the SIWS statement `walletlib` composes for the active account. Approve returns that statement and an ed25519 signature on the authorize result. The wallet advertises `solana:signInWithSolana`.
+
+---
+
 ## 0.15.0 — 2026-12-02
 
 ### Token-2022 Scaled UI Amount

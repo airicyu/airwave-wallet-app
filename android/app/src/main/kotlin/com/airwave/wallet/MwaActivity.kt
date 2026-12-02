@@ -29,6 +29,7 @@ import com.airwave.wallet.theme.AirwaveColors
 import com.airwave.wallet.theme.AirwaveTheme
 import androidx.activity.compose.BackHandler
 import com.airwave.wallet.ui.mwa.ConnectBody
+import com.airwave.wallet.ui.mwa.SignInBody
 import com.airwave.wallet.ui.mwa.SignMessageBody
 import com.airwave.wallet.ui.mwa.SignTxBody
 import com.airwave.wallet.ui.mwa.asApprovalSurface
@@ -66,6 +67,8 @@ class MwaActivity : ComponentActivity() {
                         -> UnlockScreen(wallet)
                         is MwaStep.ConnectApproval ->
                             ConnectBody(wallet, step.request)
+                        is MwaStep.SignInApproval ->
+                            SignInBody(wallet, step.request)
                         is MwaStep.SignMessageApproval ->
                             SignMessageBody(wallet, step.request)
                         is MwaStep.SignTransactionApproval -> {

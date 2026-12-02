@@ -79,7 +79,7 @@ class MwaSession {
             request.completeWithDecline()
             return
         }
-        val operation = MwaOffers.authorize(request, model)
+        val operation = MwaOffers.authorize(request, model) ?: return
         if (needsUnlock(model)) {
             step = MwaStep.UnlockConnect(operation)
             return
@@ -161,6 +161,7 @@ class MwaSession {
         val request = when (val current = step) {
             is MwaStep.UnlockConnect -> current.request
             is MwaStep.ConnectApproval -> current.request
+            is MwaStep.SignInApproval -> current.request
             is MwaStep.UnlockReauthorize -> current.request
             is MwaStep.UnlockSignMessage -> current.request
             is MwaStep.SignMessageApproval -> current.request
@@ -197,7 +198,7 @@ class MwaSession {
         }
         model.offer(request)
         if (model.walletOperationRequest == null) return
-        step = MwaStep.ConnectApproval(request)
+        step = if (request.messageUtf8 != null) MwaStep.SignInApproval(request) else MwaStep.ConnectApproval(request)
     }
 
     private fun finishReauthorize(request: WalletOperationRequest) {

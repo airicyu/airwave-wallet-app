@@ -1,6 +1,6 @@
 /**
- * Draws the sign-message approval in the web popout order: account pill, site chip, title, payload card, raw bytes.
- * MwaActivity shows this composable. It does not complete the walletlib request.
+ * Draws the sign-message and sign-in approvals.
+ * MwaActivity shows these composables. They do not complete the walletlib request.
  */
 package com.airwave.wallet.ui.mwa
 import com.airwave.wallet.session.WalletModel
@@ -99,6 +99,57 @@ internal fun SignMessageBody(model: WalletModel, pending: WalletOperationRequest
             }
             if (openRaw) {
                 Text(pending.messageHex.orEmpty(), color = AirwaveColors.TextMuted, fontSize = 12.sp)
+            }
+        }
+        BottomPair(
+            ghost = model.t("mwa.reject"),
+            primary = model.t("mwa.approve"),
+            enabled = !model.approving && !model.approvalSettled,
+            onGhost = { model.reject() },
+            onPrimary = { model.approve() },
+        )
+    }
+}
+
+/** Draws the Sign in approval: account pill, title, site, SIWS card, then reject and approve. */
+@Composable
+internal fun SignInBody(model: WalletModel, pending: WalletOperationRequest) {
+    Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(top = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            AccountChip(model, pending)
+            Text(
+                model.t("mwa.signIn.title"),
+                color = AirwaveColors.Text,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            SiteLine(model, pending)
+            Text(
+                model.t("mwa.message.payload"),
+                color = AirwaveColors.TextDim,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.6.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(AirwaveColors.BgElevated, CardShape)
+                    .border(1.dp, AirwaveColors.StrokeSoft, CardShape)
+                    .padding(14.dp),
+            ) {
+                Text(pending.messageUtf8.orEmpty(), color = AirwaveColors.Text, fontSize = 14.sp)
             }
         }
         BottomPair(

@@ -28,6 +28,9 @@ sealed interface MwaStep {
     /** Connect is waiting for the user to approve or reject. */
     data class ConnectApproval(val request: WalletOperationRequest) : MwaStep
 
+    /** Sign in is waiting for the user to approve or reject the SIWS statement. */
+    data class SignInApproval(val request: WalletOperationRequest) : MwaStep
+
     /** Reauthorize is waiting for the vault to decrypt the signing key. */
     data class UnlockReauthorize(val request: WalletOperationRequest) : MwaStep
 

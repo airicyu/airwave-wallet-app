@@ -35,6 +35,7 @@ Versions proceed one named INDEX at a time. Do not open the next number unless t
 | [0.13.0](./0.13.0/INDEX.md) | shipped | In-wallet send: form, version-1 transfer, tracing-ring wait, then sign and submit |
 | [0.14.0](./0.14.0/INDEX.md) | shipped | Address book, and send-wait copy under the tracing ring |
 | [0.15.0](./0.15.0/INDEX.md) | shipped | Token-2022 Scaled UI Amount display, matching the web wallet |
+| [0.16.0](./0.16.0/INDEX.md) | shipped | Off-chain message body on Sign message; SIWS Sign in on authorize |
 
 **Patch** (`0.1.1`, …) = bugfix for the current minor only. **Minor** (`0.2.0`, …) = new scheduled features.
 

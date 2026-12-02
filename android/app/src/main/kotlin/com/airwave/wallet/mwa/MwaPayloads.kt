@@ -21,6 +21,35 @@ object MwaPayloads {
         return first.isEmpty()
     }
 
+    /**
+     * Returns the UTF-8 body of a version 1 off-chain message, or null when the bytes are not that shape.
+     * The caller still signs the original buffer.
+     */
+    fun offchainBody(bytes: ByteArray): ByteArray? {
+        if (bytes.size < 18) return null
+        if (bytes[0] != 0xff.toByte()) return null
+        val marker = "solana offchain".encodeToByteArray()
+        for (i in marker.indices) {
+            if (bytes[i + 1] != marker[i]) return null
+        }
+        if (bytes[16].toInt() != 1) return null
+        val count = bytes[17].toInt() and 0xff
+        if (count !in 1..255) return null
+        val bodyAt = 18 + count * 32
+        if (bodyAt >= bytes.size) return null
+        return bytes.copyOfRange(bodyAt, bytes.size)
+    }
+
+    /** Card text and raw hex for one sign-message payload. A version 1 body replaces the preamble when it is UTF-8. */
+    fun signMessageDisplay(bytes: ByteArray): MessageDisplay {
+        val body = offchainBody(bytes)
+        if (body != null) {
+            val shown = display(body)
+            if (shown.utf8 != null) return shown
+        }
+        return display(bytes)
+    }
+
     fun display(bytes: ByteArray): MessageDisplay {
         val decoder: CharsetDecoder = StandardCharsets.UTF_8.newDecoder()
             .onMalformedInput(CodingErrorAction.REPORT)
