@@ -2,7 +2,9 @@ package com.airwave.wallet.home
 
 import com.airwave.wallet.holdings.BaseUnits
 import com.airwave.wallet.holdings.HoldingIds
+import com.airwave.wallet.holdings.ScaledUiAmount
 import com.airwave.wallet.vault.BurnerKeys
+import java.math.BigDecimal
 import java.math.BigInteger
 
 /**
@@ -12,7 +14,8 @@ import java.math.BigInteger
 object TokenSendRules {
     private val amountPattern = Regex("""^\d+(\.\d+)?$""")
 
-    fun parseAmount(text: String, decimals: Int): BigInteger? {
+    fun parseAmount(text: String, decimals: Int, multiplier: BigDecimal? = null): BigInteger? {
+        if (multiplier != null) return ScaledUiAmount.parse(text, decimals, multiplier)
         val trimmed = text.trim()
         if (!amountPattern.matches(trimmed)) return null
         if (decimals < 0) return null
@@ -24,16 +27,16 @@ object TokenSendRules {
         return if (raw.signum() > 0) raw else null
     }
 
-    fun halfLabel(raw: BigInteger, decimals: Int): String? {
+    fun halfLabel(raw: BigInteger, decimals: Int, multiplier: BigDecimal? = null): String? {
         val half = BaseUnits.halfTowardZero(raw)
         if (half.signum() <= 0) return null
-        return BaseUnits.formatBaseUnits(half, decimals)
+        return ScaledUiAmount.label(half, decimals, multiplier)
     }
 
-    fun maxLabel(raw: BigInteger, decimals: Int, native: Boolean, priorityFee: BigInteger): String? {
+    fun maxLabel(raw: BigInteger, decimals: Int, native: Boolean, priorityFee: BigInteger, multiplier: BigDecimal? = null): String? {
         val spend = if (native) raw.subtract(BigInteger.valueOf(5000)).subtract(priorityFee) else raw
         if (spend.signum() <= 0) return null
-        return BaseUnits.formatBaseUnits(spend, decimals)
+        return ScaledUiAmount.label(spend, decimals, if (native) null else multiplier)
     }
 
     fun isPubkey(text: String): Boolean = try {
@@ -42,8 +45,8 @@ object TokenSendRules {
         false
     }
 
-    fun confirmEnabled(amount: String, recipient: String, decimals: Int): Boolean =
-        parseAmount(amount, decimals) != null && isPubkey(recipient)
+    fun confirmEnabled(amount: String, recipient: String, decimals: Int, multiplier: BigDecimal? = null): Boolean =
+        parseAmount(amount, decimals, multiplier) != null && isPubkey(recipient)
 
     fun isNative(id: String): Boolean = id == HoldingIds.NATIVE
 }

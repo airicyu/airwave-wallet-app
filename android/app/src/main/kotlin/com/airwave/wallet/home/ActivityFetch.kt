@@ -6,6 +6,7 @@ package com.airwave.wallet.home
 
 import com.airwave.wallet.holdings.HoldingsHttp
 import com.airwave.wallet.holdings.JupiterMintMeta
+import com.airwave.wallet.holdings.ScaledUiMints
 import com.airwave.wallet.settings.AirwaveSettings
 import com.airwave.wallet.settings.Cluster
 import com.airwave.wallet.settings.RpcResolver
@@ -34,10 +35,25 @@ object ActivityFetch {
             signatureBody(endpoint, owner, before)
         }
         if (body == null) return ActivityPage(null, true)
-        val mapped = if (enhanced) rowsFromEnhanced(body, owner, false) else rowsFromSignatures(body, devnet)
+        val mapped = if (enhanced) {
+            val endpoint = RpcResolver.endpointForCluster(settings.cluster, settings)
+            val multipliers = if (endpoint == null) emptyMap() else ScaledUiMints.load(endpoint, mintStrings(body))
+            rowsFromEnhanced(body, owner, false, multipliers)
+        } else {
+            rowsFromSignatures(body, devnet)
+        }
         if (mapped == null) return ActivityPage(null, true)
         if (!enhanced || settings.cluster != Cluster.Mainnet) return ActivityPage(mapped, false)
         return ActivityPage(withIcons(mapped, settings), false)
+    }
+
+    private fun mintStrings(body: String): List<String> {
+        val out = mutableListOf<String>()
+        for (match in Regex(""""mint"\s*:\s*"([^"]+)"""").findAll(body)) {
+            val mint = match.groupValues[1]
+            if (mint.isNotEmpty() && !out.contains(mint)) out.add(mint)
+        }
+        return out
     }
 
     private fun enhancedBody(owner: String, key: String, before: String?): String? {

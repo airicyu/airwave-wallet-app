@@ -30,7 +30,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.airwave.wallet.R
-import com.airwave.wallet.holdings.BaseUnits
+import com.airwave.wallet.holdings.ScaledUiAmount
 import com.airwave.wallet.holdings.HoldingIds
 import com.airwave.wallet.holdings.HoldingPhase
 import com.airwave.wallet.holdings.HoldingRow
@@ -83,7 +83,7 @@ fun TokenDetailScreen(model: WalletModel) {
             }
         }
         Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
-            MetaRow(model.t("tokenDetail.amount"), BaseUnits.formatBaseUnits(row.raw, row.decimals) + " " + row.symbol)
+            MetaRow(model.t("tokenDetail.amount"), ScaledUiAmount.label(row.raw, row.decimals, row.scaledUiMultiplier) + " " + row.symbol)
             MintRow(model, row)
         }
     }

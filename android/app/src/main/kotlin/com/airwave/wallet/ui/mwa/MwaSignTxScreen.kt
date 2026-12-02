@@ -235,7 +235,8 @@ internal fun SignTxBody(
 
 @Composable
 private fun DeltaRow(row: SignTxDelta) {
-    val shown = (if (row.positive) "+" else "−") + BaseUnits.formatBaseUnits(BigInteger(row.raw), row.decimals) + " " + row.symbol
+    val magnitude = row.amountLabel ?: BaseUnits.formatBaseUnits(BigInteger(row.raw), row.decimals)
+    val shown = (if (row.positive) "+" else "−") + magnitude + " " + row.symbol
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
             if (row.verified) HoldingShield(row.organicScore)

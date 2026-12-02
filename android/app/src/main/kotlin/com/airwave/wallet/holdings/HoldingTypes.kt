@@ -1,5 +1,6 @@
 package com.airwave.wallet.holdings
 
+import java.math.BigDecimal
 import java.math.BigInteger
 
 /** Records where one holdings fetch round sits on the assets tab. */
@@ -34,6 +35,7 @@ data class HoldingRow(
     val organicScore: String? = null,
     val usdLabel: String = "—",
     val usdSort: BigInteger? = null,
+    val scaledUiMultiplier: BigDecimal? = null,
 )
 
 /** Holds the current holdings list together with its phase and error for the assets tab. */

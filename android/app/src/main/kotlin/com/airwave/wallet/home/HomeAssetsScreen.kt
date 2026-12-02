@@ -49,7 +49,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.airwave.wallet.R
-import com.airwave.wallet.holdings.BaseUnits
+import com.airwave.wallet.holdings.ScaledUiAmount
 import com.airwave.wallet.holdings.HoldingIds
 import com.airwave.wallet.holdings.HoldingPhase
 import com.airwave.wallet.holdings.HoldingRow
@@ -133,7 +133,7 @@ private fun TokenRow(row: HoldingRow, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                BaseUnits.formatBaseUnits(row.raw, row.decimals) + " " + row.symbol,
+                ScaledUiAmount.label(row.raw, row.decimals, row.scaledUiMultiplier) + " " + row.symbol,
                 color = AirwaveColors.TextMuted,
                 fontSize = 12.sp,
                 maxLines = 1,

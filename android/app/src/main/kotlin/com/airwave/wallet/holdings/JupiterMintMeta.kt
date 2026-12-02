@@ -57,8 +57,8 @@ object JupiterMintMeta {
         val name = if (fixed || hit.name.isEmpty() || hit.symbol.isEmpty()) row.name else hit.name
         val symbol = if (fixed || hit.name.isEmpty() || hit.symbol.isEmpty()) row.symbol else hit.symbol
         val price = hit.usdPrice
-        val label = if (price == null) "—" else BaseUnits.usdLabel(price, row.raw, row.decimals) ?: "—"
-        val sort = if (price == null) null else BaseUnits.usdSort(price, row.raw, row.decimals)
+        val label = if (price == null) "—" else BaseUnits.usdLabel(price, row.raw, row.decimals, row.scaledUiMultiplier) ?: "—"
+        val sort = if (price == null) null else BaseUnits.usdSort(price, row.raw, row.decimals, row.scaledUiMultiplier)
         val badge = if (fixed) null else hit.organicScore?.takeIf { BaseUnits.scoreAboveZero(it) }
         return fallback(
             row.copy(

@@ -20,6 +20,7 @@ data class SignTxDelta(
     val positive: Boolean,
     val verified: Boolean = false,
     val organicScore: String? = null,
+    val amountLabel: String? = null,
 )
 
 /**

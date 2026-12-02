@@ -4,7 +4,9 @@
  */
 package com.airwave.wallet.home
 
+import com.airwave.wallet.holdings.ScaledUiAmount
 import com.airwave.wallet.vault.BurnerKeys
+import java.math.BigDecimal
 import java.math.BigInteger
 import java.net.URLEncoder
 
@@ -83,24 +85,35 @@ fun activityDetailWithSymbols(detail: String, mints: List<String>, symbols: Map<
 }
 
 /** Maps a top-level JSON array of enhanced transactions. A non-array yields a null page. */
-fun rowsFromEnhanced(body: String, owner: String, devnet: Boolean): ActivityMapped? {
+fun rowsFromEnhanced(
+    body: String,
+    owner: String,
+    devnet: Boolean,
+    scaledUiByMint: Map<String, BigDecimal> = emptyMap(),
+): ActivityMapped? {
     val array = topLevelArray(body.trim()) ?: return null
-    return mapArray(array, owner, devnet, enhanced = true)
+    return mapArray(array, owner, devnet, enhanced = true, scaledUiByMint)
 }
 
 /** Maps a `getSignaturesForAddress` result array. */
 fun rowsFromSignatures(body: String, devnet: Boolean): ActivityMapped? {
     val array = topLevelArray(body.trim()) ?: return null
-    return mapArray(array, owner = "", devnet, enhanced = false)
+    return mapArray(array, owner = "", devnet, enhanced = false, emptyMap())
 }
 
-private fun mapArray(array: List<String>, owner: String, devnet: Boolean, enhanced: Boolean): ActivityMapped {
+private fun mapArray(
+    array: List<String>,
+    owner: String,
+    devnet: Boolean,
+    enhanced: Boolean,
+    scaledUiByMint: Map<String, BigDecimal>,
+): ActivityMapped {
     val rows = mutableListOf<ActivityRow>()
     var cursor: String? = null
     for (raw in array) {
         val signature = jsonString(raw, "signature")
         if (signature.isNotEmpty()) cursor = signature
-        val row = if (enhanced) rowFromEnhanced(raw, owner, devnet) else rowFromSignature(raw, devnet)
+        val row = if (enhanced) rowFromEnhanced(raw, owner, devnet, scaledUiByMint) else rowFromSignature(raw, devnet)
         if (row != null && rows.size < PAGE) rows.add(row)
     }
     return ActivityMapped(rows, array.size, cursor)
@@ -124,7 +137,7 @@ private fun rowFromSignature(raw: String, devnet: Boolean): ActivityRow? {
     )
 }
 
-private fun rowFromEnhanced(raw: String, owner: String, devnet: Boolean): ActivityRow? {
+private fun rowFromEnhanced(raw: String, owner: String, devnet: Boolean, scaledUiByMint: Map<String, BigDecimal>): ActivityRow? {
     val signature = jsonString(raw, "signature")
     if (signature.isEmpty()) return null
     val type = jsonString(raw, "type").uppercase()
@@ -134,7 +147,7 @@ private fun rowFromEnhanced(raw: String, owner: String, devnet: Boolean): Activi
     var mints = emptyList<String>()
     if (type == "SWAP") {
         kind = ActivityKind.Swap
-        val sides = swapSides(raw, owner)
+        val sides = swapSides(raw, owner, scaledUiByMint)
         detail = if (sides.first != null && sides.second != null) {
             "${sides.first!!.text} → ${sides.second!!.text}"
         } else {
@@ -142,12 +155,12 @@ private fun rowFromEnhanced(raw: String, owner: String, devnet: Boolean): Activi
         }
         mints = uniqueMints(listOfNotNull(sides.first?.mint, sides.second?.mint))
     } else if (type == "TRANSFER") {
-        val legs = legsForOwner(raw, owner)
+        val legs = legsForOwner(raw, owner, scaledUiByMint)
         kind = classify(legs)
         detail = detailFromLeg(kind, legs, signature)
         mints = mintsFor(kind, legs)
     } else {
-        mints = uniqueMints(legsForOwner(raw, owner).map { it.mint })
+        mints = uniqueMints(legsForOwner(raw, owner, scaledUiByMint).map { it.mint })
     }
     return ActivityRow(
         signature = signature,
@@ -189,18 +202,18 @@ private fun mintsFor(kind: ActivityKind, legs: List<Leg>): List<String> {
     return uniqueMints(legs.map { it.mint })
 }
 
-private fun legsForOwner(raw: String, owner: String): List<Leg> {
+private fun legsForOwner(raw: String, owner: String, scaledUiByMint: Map<String, BigDecimal>): List<Leg> {
     val tokens = arrayField(raw, "tokenTransfers")
-    if (tokens.isNotEmpty()) return transferLegs(tokens, owner, native = false)
-    return transferLegs(arrayField(raw, "nativeTransfers"), owner, native = true)
+    if (tokens.isNotEmpty()) return transferLegs(tokens, owner, native = false, scaledUiByMint)
+    return transferLegs(arrayField(raw, "nativeTransfers"), owner, native = true, scaledUiByMint)
 }
 
-private fun transferLegs(items: List<String>, owner: String, native: Boolean): List<Leg> {
+private fun transferLegs(items: List<String>, owner: String, native: Boolean, scaledUiByMint: Map<String, BigDecimal>): List<Leg> {
     val legs = mutableListOf<Leg>()
     for (item in items) {
         val from = jsonString(item, "fromUserAccount")
         val to = jsonString(item, "toUserAccount")
-        val label = if (native) nativeLabel(item) else tokenLabel(item) ?: continue
+        val label = if (native) nativeLabel(item) else tokenLabel(item, scaledUiByMint) ?: continue
         if (label == null) continue
         val mint = if (native) SOL_MINT else jsonString(item, "mint").ifEmpty { SOL_MINT }
         if (from == owner) legs.add(Leg(true, label, to, mint))
@@ -209,16 +222,16 @@ private fun transferLegs(items: List<String>, owner: String, native: Boolean): L
     return legs
 }
 
-private fun swapSides(raw: String, owner: String): Pair<Side?, Side?> {
+private fun swapSides(raw: String, owner: String, scaledUiByMint: Map<String, BigDecimal>): Pair<Side?, Side?> {
     val events = objectField(raw, "events")
     val swap = if (events == null) null else objectField(events, "swap")
     var inn: Side? = null
     var out: Side? = null
     if (swap != null) {
-        inn = firstSide(swap, "tokenInputs", owner, native = false) ?: firstSide(swap, "nativeInput", owner, native = true)
-        out = firstSide(swap, "tokenOutputs", owner, native = false) ?: firstSide(swap, "nativeOutput", owner, native = true)
+        inn = firstSide(swap, "tokenInputs", owner, native = false, scaledUiByMint) ?: firstSide(swap, "nativeInput", owner, native = true, scaledUiByMint)
+        out = firstSide(swap, "tokenOutputs", owner, native = false, scaledUiByMint) ?: firstSide(swap, "nativeOutput", owner, native = true, scaledUiByMint)
     }
-    val legs = legsForOwner(raw, owner)
+    val legs = legsForOwner(raw, owner, scaledUiByMint)
     if (inn == null) {
         val spent = legs.firstOrNull { it.outgoing }
         if (spent != null) inn = Side(spent.label, spent.mint)
@@ -230,7 +243,7 @@ private fun swapSides(raw: String, owner: String): Pair<Side?, Side?> {
     return inn to out
 }
 
-private fun firstSide(swap: String, field: String, owner: String, native: Boolean): Side? {
+private fun firstSide(swap: String, field: String, owner: String, native: Boolean, scaledUiByMint: Map<String, BigDecimal>): Side? {
     val items = arrayField(swap, field).ifEmpty {
         val one = objectField(swap, field)
         if (one == null) emptyList() else listOf(one)
@@ -238,7 +251,7 @@ private fun firstSide(swap: String, field: String, owner: String, native: Boolea
     var any: Side? = null
     var matched: Side? = null
     for (item in items) {
-        val text = if (native) nativeLabel(item) else tokenLabel(item)
+        val text = if (native) nativeLabel(item) else tokenLabel(item, scaledUiByMint)
         if (text == null) continue
         val mint = if (native) SOL_MINT else jsonString(item, "mint").ifEmpty { SOL_MINT }
         val side = Side(text, mint)
@@ -249,14 +262,16 @@ private fun firstSide(swap: String, field: String, owner: String, native: Boolea
     return matched ?: any
 }
 
-private fun tokenLabel(raw: String): String? {
+private fun tokenLabel(raw: String, scaledUiByMint: Map<String, BigDecimal>): String? {
     val boxed = objectField(raw, "rawTokenAmount")
     if (boxed != null) {
         val units = decimalInteger(jsonAmountText(boxed, "tokenAmount") ?: "")
         val decimals = jsonInt(boxed, "decimals")?.toInt()
         if (units != null && decimals != null && decimals in 0..18) {
             val mint = jsonString(raw, "mint").ifEmpty { SOL_MINT }
-            return formatUnits(units, decimals) + " " + symbolFor(mint)
+            val multiplier = scaledUiByMint[mint]
+            val amount = if (multiplier == null) formatUnits(units, decimals) else ScaledUiAmount.formatMagnitude(units.abs(), decimals, multiplier)
+            return amount + " " + symbolFor(mint)
         }
     }
     val withoutRaw = if (boxed == null) raw else raw.replace(boxed, "")

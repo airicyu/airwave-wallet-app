@@ -22,19 +22,22 @@ object BaseUnits {
 
     fun halfTowardZero(raw: BigInteger): BigInteger = raw.divide(BigInteger.valueOf(2))
 
-    fun usdLabel(priceText: String, raw: BigInteger, decimals: Int): String? {
-        val price = decimalOrNull(priceText) ?: return null
-        val amount = BigDecimal(raw)
-        val divisor = BigDecimal.TEN.pow(decimals.coerceAtLeast(0))
-        val usd = price.multiply(amount).divide(divisor, 2, RoundingMode.HALF_UP)
+    fun usdLabel(priceText: String, raw: BigInteger, decimals: Int, multiplier: BigDecimal? = null): String? {
+        val usd = usdAmount(priceText, raw, decimals, multiplier) ?: return null
         return "$" + usd.setScale(2, RoundingMode.HALF_UP).toPlainString()
     }
 
-    fun usdSort(priceText: String, raw: BigInteger, decimals: Int): BigInteger? {
+    fun usdSort(priceText: String, raw: BigInteger, decimals: Int, multiplier: BigDecimal? = null): BigInteger? =
+        usdAmount(priceText, raw, decimals, multiplier)?.unscaledValue()
+
+    private fun usdAmount(priceText: String, raw: BigInteger, decimals: Int, multiplier: BigDecimal?): BigDecimal? {
         val price = decimalOrNull(priceText) ?: return null
-        val amount = BigDecimal(raw)
-        val divisor = BigDecimal.TEN.pow(decimals.coerceAtLeast(0))
-        return price.multiply(amount).divide(divisor, 2, RoundingMode.HALF_UP).unscaledValue()
+        if (multiplier == null) {
+            val amount = BigDecimal(raw)
+            val divisor = BigDecimal.TEN.pow(decimals.coerceAtLeast(0))
+            return price.multiply(amount).divide(divisor, 2, RoundingMode.HALF_UP)
+        }
+        return price.multiply(ScaledUiAmount.quotient(raw, decimals, multiplier)).setScale(2, RoundingMode.HALF_UP)
     }
 
     fun scoreAboveZero(text: String): Boolean {

@@ -39,8 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.airwave.wallet.R
 import com.airwave.wallet.account.activeAccount
-import com.airwave.wallet.holdings.BaseUnits
 import com.airwave.wallet.holdings.HoldingPhase
+import com.airwave.wallet.holdings.ScaledUiAmount
 import com.airwave.wallet.session.WalletModel
 import com.airwave.wallet.session.confirmTokenSend
 import java.math.BigInteger
@@ -62,16 +62,16 @@ fun TokenSendScreen(model: WalletModel) {
     if (row == null) return
     val fee = model.settings.defaultPriorityFeeLamports.toBigIntegerOrNull() ?: BigInteger.ZERO
     val native = TokenSendRules.isNative(row.id)
-    val half = TokenSendRules.halfLabel(row.raw, row.decimals)
-    val max = TokenSendRules.maxLabel(row.raw, row.decimals, native, fee)
-    val enabled = TokenSendRules.confirmEnabled(model.sendAmount, model.sendRecipient, row.decimals)
+    val half = TokenSendRules.halfLabel(row.raw, row.decimals, row.scaledUiMultiplier)
+    val max = TokenSendRules.maxLabel(row.raw, row.decimals, native, fee, row.scaledUiMultiplier)
+    val enabled = TokenSendRules.confirmEnabled(model.sendAmount, model.sendRecipient, row.decimals, row.scaledUiMultiplier)
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         HomeBackBar(model, model.t("send.titleWithSymbol").replace("{symbol}", row.symbol))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             Text(model.t("send.balance"), color = AirwaveColors.TextMuted, fontSize = 13.sp)
             Text(
-                BaseUnits.formatBaseUnits(row.raw, row.decimals) + " " + row.symbol,
+                ScaledUiAmount.label(row.raw, row.decimals, row.scaledUiMultiplier) + " " + row.symbol,
                 color = AirwaveColors.Text,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold,

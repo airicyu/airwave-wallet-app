@@ -3,6 +3,8 @@ package com.airwave.wallet.mwa.tx
 import com.airwave.wallet.holdings.BaseUnits
 import com.airwave.wallet.holdings.HoldingsHttp
 import com.airwave.wallet.holdings.JupiterMintMeta
+import com.airwave.wallet.holdings.ScaledUiAmount
+import com.airwave.wallet.holdings.ScaledUiMints
 import com.airwave.wallet.settings.AirwaveSettings
 import com.airwave.wallet.settings.Cluster
 import com.airwave.wallet.settings.RpcResolver
@@ -162,18 +164,29 @@ object SignTxRun {
     }
 
     private fun labelTokens(rows: List<SignTxDelta>, settings: AirwaveSettings): List<SignTxDelta> {
-        if (settings.cluster != Cluster.Mainnet) return rows
         val mints = rows.map { it.mint }.filter { it.isNotEmpty() }.distinct()
         if (mints.isEmpty()) return rows
-        val hits = jupiter(mints, settings) ?: return rows
+        val hits = if (settings.cluster == Cluster.Mainnet) jupiter(mints, settings) else null
+        val endpoint = RpcResolver.endpointForCluster(settings.cluster, settings)
+        val multipliers = if (endpoint == null) emptyMap() else ScaledUiMints.load(endpoint, mints)
         return rows.map { row ->
-            if (row.mint.isEmpty()) return@map row
-            val hit = hits[row.mint] ?: return@map row
-            val short = BurnerKeys.short(row.mint)
-            val symbol = hit.symbol.ifEmpty { short }
-            val name = if (hit.symbol.isEmpty()) short else "${hit.symbol} · $short"
-            val score = hit.organicScore?.takeIf { BaseUnits.scoreAboveZero(it) }
-            row.copy(name = name, symbol = symbol, verified = hit.verified, organicScore = score)
+            val named = if (row.mint.isEmpty() || hits == null) {
+                row
+            } else {
+                val hit = hits[row.mint]
+                if (hit == null) {
+                    row
+                } else {
+                    val short = BurnerKeys.short(row.mint)
+                    val symbol = hit.symbol.ifEmpty { short }
+                    val name = if (hit.symbol.isEmpty()) short else "${hit.symbol} · $short"
+                    val score = hit.organicScore?.takeIf { BaseUnits.scoreAboveZero(it) }
+                    row.copy(name = name, symbol = symbol, verified = hit.verified, organicScore = score)
+                }
+            }
+            val multiplier = multipliers[named.mint] ?: return@map named
+            val magnitude = ScaledUiAmount.formatMagnitude(BigInteger(named.raw), named.decimals, multiplier)
+            named.copy(amountLabel = magnitude)
         }
     }
 

@@ -10,4 +10,4 @@ The Chrome extension backlog does not apply here.
 
 | Item | Notes |
 |------|--------|
-| *(none)* | |
+| [Wallet-driven approval](./wallet-driven-approval.md) | Stay on auto-approval. No Settings switch and no main-activity approval page until a version asks for the off path. |

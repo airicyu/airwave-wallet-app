@@ -25,7 +25,7 @@ import java.math.BigInteger
 fun WalletModel.confirmTokenSend() {
     if (sendBusy) return
     val row = holdings.snapshot.rows.firstOrNull { it.id == tokenDetailId } ?: return
-    val amount = TokenSendRules.parseAmount(sendAmount, row.decimals) ?: return
+    val amount = TokenSendRules.parseAmount(sendAmount, row.decimals, row.scaledUiMultiplier) ?: return
     val recipient = sendRecipient.trim()
     if (!TokenSendRules.isPubkey(recipient)) return
     val rpc = RpcResolver.endpointForCluster(settings.cluster, settings)

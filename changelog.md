@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.15.0 — 2026-12-02
+
+### Token-2022 Scaled UI Amount
+
+Home, token detail, send balance, activity, and sign-approval SPL deltas show a Token-2022 Scaled UI Amount as truncated raw times the current multiplier. Send still builds the transfer in raw units. Jupiter USD totals use the scaled quantity. A mint without the extension is unchanged.
+
+---
+
 ## 0.14.0 — 2026-11-29
 
 ### Address book

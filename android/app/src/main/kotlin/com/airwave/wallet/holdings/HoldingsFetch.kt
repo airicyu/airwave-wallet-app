@@ -15,7 +15,8 @@ object HoldingsFetch {
         val helius = HeliusHoldings.useWalletApi(settings.cluster, settings.heliusApiUrl)
         val loaded = if (helius) heliusRound(address, settings, endpoint) else rpcRound(address, endpoint)
         val rows = loaded ?: return HoldingsSnapshot(phase = HoldingPhase.Failed, error = "failed")
-        val named = rows.map { JupiterMintMeta.fallback(it) }
+        val scaled = withScaled(rows, endpoint)
+        val named = scaled.map { JupiterMintMeta.fallback(it) }
         if (settings.cluster != Cluster.Mainnet) {
             return HoldingsSnapshot(rows = HoldingSort.ready(named, byUsd = false), phase = HoldingPhase.Ready)
         }
@@ -73,6 +74,16 @@ object HoldingsFetch {
         val body = HoldingsHttp.rpc(endpoint, "getTokenAccountsByOwner", RpcHoldings.programParams(address, programId))
             ?: return null
         return RpcHoldings.tokenAccounts(body, kind)
+    }
+
+    private fun withScaled(rows: List<HoldingRow>, endpoint: String): List<HoldingRow> {
+        val mints = rows.filter { it.tokenProgram == TokenProgramKind.Token2022 }.map { it.id }
+        val multipliers = ScaledUiMints.load(endpoint, mints)
+        return rows.mapNotNull { row ->
+            val multiplier = multipliers[row.id] ?: return@mapNotNull row
+            if (ScaledUiAmount.formatMagnitude(row.raw, row.decimals, multiplier) == "0") return@mapNotNull null
+            row.copy(scaledUiMultiplier = multiplier)
+        }
     }
 
     private fun jupiter(rows: List<HoldingRow>, settings: AirwaveSettings): List<HoldingRow>? {
