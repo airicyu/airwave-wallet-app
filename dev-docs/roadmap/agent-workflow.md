@@ -8,7 +8,7 @@ How agents review and how Tracks run. Read [`GUIDELINES.md`](GUIDELINES.md) for 
 
 | Role | Writes | Does not |
 |------|--------|----------|
-| **Implementer** | `lib/`, platform runners, and this version's `HANDOFF.md` | Its own final review |
+| **Implementer** | `android/` and this version's `HANDOFF.md` | Its own final review |
 | **Design reviewer** | `docs/design-review.md` | Feature code |
 | **Implementation reviewer** | `docs/implementation-review.md` | Feature code while reviewing (a fix is a new Track afterward) |
 | **Human** | Says when it ships. Runs the hand-test in `INDEX.md` | — |
@@ -51,8 +51,8 @@ Write to `dev-docs/roadmap/X.Y.Z/docs/design-review.md` in English.
 1. **Load-bearing decisions.** Does `reasoning` name the approach and the alternatives that were dropped?
 2. **Acceptance.** Can every checkbox in `INDEX` be performed by a human? Any "and so on"?
 3. **Scope.** Does `how.md` smuggle in work that `INDEX` puts out of scope?
-4. **Widget ownership.** For a new screen block or a new state object, which widget creates it, which widget disposes it, and does it survive the parent rebuild? See [design-principles.md](../design-principles.md).
-5. **Screen spec.** Open the phone frame of every demo screen the INDEX names. If Decided has vault/RPC/MWA sentences but not row count, glyphs, titles, and subtitles, that is **High**. Linking the HTML is not enough. Do not mark layout as Low “match chrome at implementation.”
+4. **Widget ownership.** For a new screen block or a new state object, which composable creates it, which composable disposes it, and does it survive the parent rebuild? The rule is in section 7.
+5. **Screen spec.** Open the phone frame of every new or changed screen the INDEX names. If Decided has vault, RPC, or MWA sentences but not row count, glyphs, titles, and subtitles, that is **High**. Linking the HTML is not enough. Do not mark layout as Low "match chrome at implementation." A version that only changes named strings or amounts, and cites the earlier INDEX for the unchanged chrome, is not High for omitting that chrome. Omitting the named strings or the calculation is High.
 6. **Architecture.** Pending approvals, the durable store, custody, and request results must match [GUIDELINES.md](GUIDELINES.md) section 4, or `INDEX` must name the exception.
 7. **Overlap.** If this repeats an earlier version, say whether it replaces that path or runs in parallel.
 8. **Hand-test.** Are the device steps one path, not "test everything"? Do they name what the screen must look like?
@@ -118,7 +118,7 @@ Write to `docs/implementation-review.md` in English.
 3. **Storage.** Does UI state follow the one durable store named in the contract?
 4. **Custody.** No hard-coded password. No plaintext key in preferences, logs, or fixtures.
 5. **Results.** Is the result returned only to the originating request?
-6. **Numbers.** Are lamports and token base units `BigInt`? Did a balance use `double`?
+6. **Numbers.** Are lamports and token base units `BigInteger` built from digit strings? Did a balance use `Double` or `Float`?
 7. **Dead ends.** A function that is never called, or a storage key that is never read.
 
 ### Output shape
@@ -151,7 +151,7 @@ Tracks: A, B, …
 
 ## 7. Project addenda
 
-* **UI copy.** Errors and empty states are one short sentence. Buttons are verbs. See [design-principles.md](../design-principles.md).
+* **UI copy.** Errors and empty states are one short sentence. Buttons are verbs.
 * **Widget ownership.** The parent creates and disposes. A child does not outlive the approval that spawned it.
 * **Manual test.** Install the debug build on an emulator or device (`./gradlew :app:installDebug`), walk the affected flow, and capture screens with `adb exec-out screencap`. Read those images; a single static screenshot is not the hand-test. See [`.cursor/rules/android-ui-verify.mdc`](../../.cursor/rules/android-ui-verify.mdc).
 * **Dependencies.** A new package needs a sentence in `reasoning`.

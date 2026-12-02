@@ -14,7 +14,7 @@ disable-model-invocation: true
 
 This skill runs one **Airwave Wallet App roadmap version**. Sources: [`dev-docs/roadmap/agent-workflow.md`](../../../dev-docs/roadmap/agent-workflow.md), [`dev-docs/roadmap/GUIDELINES.md`](../../../dev-docs/roadmap/GUIDELINES.md), and the repo-root `AGENTS.md`.
 
-Reply to the user in **Traditional Chinese**. **Do not commit unless the user asks.** Docs this skill writes default to **English**. Do not edit the Chrome extension repo `airicyu/airwave-wallet`. Work stays on `main` or a feature branch. Do not pre-open a version branch named `vX.Y.Z`. Merge a feature branch into `main`, open a merge request, or create the version git tag only when the user asks. The user creates that tag by hand when the version is ready.
+Reply to the user in **Traditional Chinese**. **Do not commit unless the user asks.** Docs this skill writes default to **English**. Do not edit the Chrome extension repo `airicyu/airwave-wallet`. Branch, merge, tag, and push rules are in [GUIDELINES](../../../dev-docs/roadmap/GUIDELINES.md) section 7.
 
 Paste-ready prompts and the report skeleton are in this directory: [prompts.md](prompts.md), [review-template.md](review-template.md).
 
@@ -22,17 +22,15 @@ The working directory is the **airwave-wallet-app repo root**. Do not edit a par
 
 ## Design demo (screen contract)
 
-When this version ships a screen, the agent **must** follow the HTML **phone frame** named in the INDEX under [`dev-docs/design-demos/`](../../../dev-docs/design-demos/README.md): row and block order, icons, title and subtitle, bottom CTA, navigation. Writing the INDEX, design review, implementation, and implementation review all use that frame as the UI. A filename link is not a spec. Do not invent a control the frame does not draw. A demo the INDEX does not name is not this version's contract. Chrome that does not match the phone frame is **HIGH** in design review and implementation review. Detail is in GUIDELINES **Screen spec**.
+When this version ships a new screen, or changes row order, glyphs, titles, or navigation, follow the HTML phone frame named in the INDEX under [`dev-docs/design-demos/`](../../../dev-docs/design-demos/README.md). Writing the INDEX, design review, implementation, and implementation review all use that frame as the UI. A filename link is not a spec. Do not invent a control the frame does not draw. A demo the INDEX does not name is not this version's contract. Chrome that does not match the phone frame is **HIGH** in design review and implementation review.
+
+When Decided states that this version only changes named strings or amounts on a screen an earlier shipped INDEX already specified, name those strings and the calculation, and cite that INDEX. Do not copy that screen's chrome again. Detail is in GUIDELINES **Screen spec**.
 
 ## Trigger and version
 
-Version status is the table in [`dev-docs/roadmap/README.md`](../../../dev-docs/roadmap/README.md). Version-cutting rules are in the repo-root `AGENTS.md`.
+Version status is the table in [`dev-docs/roadmap/README.md`](../../../dev-docs/roadmap/README.md). Version-cutting rules are in [GUIDELINES](../../../dev-docs/roadmap/GUIDELINES.md) section 7. Follow that section. Do not invent a version number.
 
-If the user names a version (`0.1.0`) or a directory, do that version. If they do not, read the table. Do not invent a new number:
-
-- The latest version is `in progress`: add the work to that version's INDEX and under that version's changelog heading. Do not open the next version.
-- The latest version is `shipped` and the next version's directory does not exist: record **code** changes in [`dev-docs/roadmap/unversioned.md`](../../../dev-docs/roadmap/unversioned.md) and add one sentence under `Next` at the top of the root `changelog.md`. Both places list the same changes. Do not open the next version yourself. Docs, the privacy policy, and terms are not tracked on the roadmap. When a version is opened or is already `in progress`, that batch ships with it: move it into the INDEX and under that version's changelog heading, then clear `unversioned.md` and remove `Next`.
-- The previous version is not `shipped` and the user still names a new version: remind them of the soft rule. Do not hard-block. Open the next version only if they still want it.
+If the user names a version (`0.1.0`) or a directory, do that version. If they do not, read the table.
 
 Work in `dev-docs/roadmap/<VER>/`. Required: `INDEX.md`. Also read `docs/*` and `HANDOFF.md` when they exist. Compare the previous version's INDEX and related `backlog/*.md` (ideas; **do not override this version's decisions**). When this version absorbs unversioned work, write those `unversioned.md` items into the INDEX and move the changelog `Next` sentences under this version's heading. Both places then have nothing left to assign.
 
@@ -79,7 +77,7 @@ Preflight bans:
 - Do not write mnemonics, private keys, passwords, personal addresses, or production RPC secrets into INDEX / docs / reasoning / HANDOFF / review reports
 - Do not treat backlog, unscheduled ideas, or Chrome extension behavior, storage keys, or roadmap items as decided. When they conflict with the INDEX, the INDEX wins
 - The main path must not: persist a pending approval to disk and read it back, broadcast a result by default, use a handwritten second rehydrate path as the main sync, hardcode or persist a plaintext password, or leave a plaintext key in a log or in preferences
-- This version's INDEX must name the manual checks or test commands. `flutter analyze` and `flutter test` count only when the INDEX names them. A scaffold widget test is not a wallet flow
+- This version's INDEX must name the manual checks or test commands. `./gradlew :app:testDebugUnitTest` and `:app:lintDebug` count only when the INDEX names them. A unit test is not a wallet flow
 - Implementation stays in this repo
 
 ---
@@ -144,7 +142,7 @@ When implementation starts: INDEX status → `in progress`.
 
 Follow the Track order in the INDEX / HANDOFF. Non-goals are forbidden. Do not re-ask what the INDEX already decided. **Ask only when it is silent.** Silence still obeys the GUIDELINES architecture bans.
 
-Tests are the commands or manual checks that **this version's INDEX** names. Manual checks and the role of `flutter analyze` / `flutter test` are in `dev-docs/roadmap/GUIDELINES.md`. Ship files are in that file's "Ship files" table. Do not assume a command the INDEX does not name.
+Tests are the commands or manual checks that **this version's INDEX** names. Manual checks and the Gradle commands are in `dev-docs/roadmap/GUIDELINES.md`. Ship files are in that file's "Ship files" table. Do not assume a command the INDEX does not name.
 
 | When | Expected test |
 |------|----------------|
@@ -158,7 +156,9 @@ When introducing a test runner, the changelog, or a global contract file, update
 
 ---
 
-## 4. Implementation-review loop (default for medium changes and up)
+## 4. Implementation-review loop
+
+Write `docs/implementation-review.md` when this version changes code. A docs-only version skips it. The INDEX cannot waive it. Versions already shipped without this file stay as they are.
 
 File: `dev-docs/roadmap/<VER>/docs/implementation-review.md` (append rounds to the same file).
 
@@ -184,7 +184,7 @@ If implementation review finds the **design contract** still diverges: return to
 - [ ] INDEX **acceptance** is fully checked (or implementation-review passes each item)
 - [ ] This version's tests or manual checks passed, and the UI flow was walked on a device (or the report says why it could not be walked)
 - [ ] Root `changelog.md` records this version: each feature has its own title and one paragraph, a horizontal rule separates versions, and `Next` has no sentence that still belongs to this version
-- [ ] `version.md` and the version name in `pubspec.yaml` are `X.Y.Z`. Change `+build` only when that version's INDEX says so. After the first ship, `version.md` equals the latest `shipped` row in the README table
+- [ ] `version.md` is `X.Y.Z` and equals the latest `shipped` row in the README table. `android/app/build.gradle` `versionName` matches it. Change `versionCode` only when that version's INDEX says so
 - [ ] That row in [`dev-docs/roadmap/README.md`](../../../dev-docs/roadmap/README.md) is `shipped`. That table is the status source. The INDEX status matches it
 - [ ] Storage, custody, or screen paths added or changed in this version are written in the INDEX
 - [ ] A shipped idea is **removed from the table and its standalone file is deleted** under `dev-docs/roadmap/backlog/`

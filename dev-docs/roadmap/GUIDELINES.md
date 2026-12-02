@@ -53,6 +53,8 @@ Copy from the **phone frame** of the HTML the INDEX names (and from that screen'
 
 Do not ship a settings-style list of verbs when the frame shows icon + title + subtitle. Vault, RPC, and MWA sentences do not replace those layout sentences.
 
+When Decided states that this version adds no control and does not change row order, glyphs, titles, or navigation, name the strings and the calculation that change. Cite the earlier shipped INDEX that already specifies that screen. Do not copy that screen's chrome again. A new screen, or a screen whose rows, glyphs, titles, or navigation change, still copies the phone frame as above.
+
 Web `airicyu/airwave-wallet` supplies IA, copy, and SVG `d` values. It does **not** supply popup pixel layout. The Android visual contract is the demo phone frame, written into this INDEX.
 
 ---
@@ -65,10 +67,10 @@ Language rules live in the repo-root [`AGENTS.md`](../../AGENTS.md). Do not rest
 
 ## 3. Paths
 
-* `lib/` is the Flutter app. `android/`, `ios/`, and `macos/` are the runners. `docs/` is user-facing. `dev-docs/` is for engineers.
+* `android/` is the app. `docs/` is user-facing. `dev-docs/` is for engineers. Kotlin layout is in [`../code-design.md`](../code-design.md).
 * The roadmap directory is **`dev-docs/roadmap/`**.
-* Do not put contracts in `docs/` or `lib/`.
-* Code references in `how.md` use repo-root paths, for example `lib/main.dart`.
+* Do not put contracts in `docs/`.
+* Code references in `how.md` use repo-root paths, for example `android/app/src/main/kotlin/com/airwave/wallet/`.
 * Do not edit `airicyu/airwave-wallet` from this repo's version work.
 
 ---
@@ -82,7 +84,7 @@ These apply until a version's `INDEX.md` explicitly overrides one. Do not break 
 3. **Custody:** a password-boxed vault. No hard-coded password as a security mechanism. Unlock keys are not stored in plaintext.
 4. **Request results:** a typed command plus an id. The result returns only to the originating request. No broadcast.
 5. **Dependencies:** keep the third-party surface small. Adding a package needs a sentence in `reasoning.md`.
-6. **Numbers:** do not use `double` for amounts, balances, fees, or simulation deltas. Chain integer units (`lamports`, token base units) are `BigInt` built from strings. Decimals use one named decimal type, chosen in the INDEX that first needs it.
+6. **Numbers:** do not use `Double` or `Float` for amounts, balances, fees, or simulation deltas. Chain integer units (`lamports`, token base units) are `BigInteger` built from digit strings. Decimals use one named decimal type, chosen in the INDEX that first needs it.
 7. **Optional AI:** read-only. It never touches the vault and never signs.
 
 ---
@@ -97,7 +99,7 @@ At least:
 * What the UI should show, matching the Decided screen spec (row count, icons, titles, subtitles)
 * What must still be true (for example, killing the app does not resurrect a pending approval)
 
-`flutter analyze` and `flutter test` are available. The INDEX names which commands that version requires. Do not treat the scaffold widget test as proof of a wallet flow.
+`./gradlew :app:testDebugUnitTest` and `:app:lintDebug` are available. The INDEX names which commands that version requires. A unit test is not proof of a wallet flow.
 
 ---
 
@@ -146,14 +148,12 @@ Update [`README.md`](README.md) when a version is added or its status changes. [
 
 | File | On ship |
 |------|---------|
-| [`version.md`](../../version.md) | The shipped version, one line. After the first ship this file equals the latest `shipped` row |
-| [`pubspec.yaml`](../../pubspec.yaml) | The version name matches `version.md`. Bump `+build` only when that INDEX says so |
+| [`version.md`](../../version.md) | The shipped version, one line. This file equals the latest `shipped` row |
+| [`android/app/build.gradle`](../../android/app/build.gradle) | `versionName` matches `version.md`. Change `versionCode` only when that INDEX says so |
 | [`changelog.md`](../../changelog.md) | Under that version heading and date, each feature has its own title and one paragraph. A horizontal rule separates versions. `Next` has no sentence that still belongs to this version |
 | [`dev-docs/roadmap/README.md`](README.md) | This table's row is `shipped` |
 | That version's `INDEX.md` | `Status: shipped` |
 | Repo-root [`README.md`](../../README.md) | Keeps linking `version.md`. Do not paste a second copy of the number |
-
-Until the first version is `shipped`, `version.md` is the version name being built and matches the version name in `pubspec.yaml`.
 
 ---
 

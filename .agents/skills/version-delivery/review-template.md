@@ -59,7 +59,7 @@ INDEX acceptance sentence | pass / fail | evidence (command / file / device manu
 
 ## Test results
 Command: what this version's INDEX or GUIDELINES names. If none, write "no full-suite test command for this version" and list manual-check results.
-A manual check names the `flutter devices` target. A static screenshot does not count.
+A manual check names the emulator or device. The capture command is `adb exec-out screencap`. A static screenshot does not count.
 Do not write mnemonics, private keys, or passwords.
 
 ## Fix tracker

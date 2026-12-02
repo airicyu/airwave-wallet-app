@@ -29,7 +29,7 @@ Product hard contract (a violation is HIGH; in force until the INDEX explicitly 
 - Results return only to the originating request. Do not broadcast by default
 - Durable state is the one local store that version names. Do not use a handwritten second rehydrate path as the main sync
 - No hardcoded password, and no plaintext key persisted long-term (including preferences and logs)
-- Do not add, subtract, multiply, or divide amounts, balances, or fees with double. Chain integer units are BigInt built from strings
+- Do not add, subtract, multiply, or divide amounts, balances, fees, or simulation deltas with Double or Float. Chain integer units are BigInteger built from digit strings. Decimals use the one named decimal type in the INDEX
 - Mobile Wallet Adapter, dApp deep links, and optional AI that this version does not schedule are not the main path
 
 Task: write or update the single file dev-docs/roadmap/<VER>/docs/design-review.md.
@@ -57,8 +57,8 @@ You are the Airwave Wallet App implementation-review agent. Trust files only, no
 
 Read first: AGENTS.md → dev-docs/roadmap/GUIDELINES.md → dev-docs/roadmap/<VER>/INDEX.md (decided sentences + acceptance) → HANDOFF → related docs.
 Compare the working tree / diff and write or update the single file dev-docs/roadmap/<VER>/docs/implementation-review.md.
-Grade H/M/L with stable IDs. Tests: run the commands that version's INDEX names (cwd is in the INDEX or GUIDELINES). If there is no full-suite command, check each INDEX manual step for evidence and write "no full-suite test command for this version". Do not treat a scaffold flutter test as proof that a wallet flow was tested.
-Screen behavior: the report must name which flutter devices target the flow was walked on, or say it was not walked. A static screenshot is not a manual check.
+Grade H/M/L with stable IDs. Tests: run the commands that version's INDEX names (cwd is in the INDEX or GUIDELINES). If there is no full-suite command, check each INDEX manual step for evidence and write "no full-suite test command for this version". A unit test is not proof that a wallet flow was tested.
+Screen behavior: the report must name the emulator or device the flow was walked on, or say it was not walked. The capture command is adb exec-out screencap. A static screenshot is not a manual check.
 Do not change code, do not add features, do not commit.
 Baseline = INDEX. Architecture bans are in GUIDELINES.
 Append rounds to the same file. Do not renumber.
