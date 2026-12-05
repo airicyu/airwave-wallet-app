@@ -38,6 +38,44 @@ data class ActivityMapped(
     val cursor: String?,
 )
 
+/** List phase after one page is merged. Error is the first-page failure. */
+enum class ActivityListPhase { Error, Empty, List }
+
+/** Rows, cursor, and footer after merging one fetched page. */
+data class ActivityMerge(
+    val phase: ActivityListPhase,
+    val rows: List<ActivityRow>,
+    val cursor: String?,
+    val hasMore: Boolean,
+    val olderError: Boolean,
+)
+
+/**
+ * Merges one fetched page onto the rows already shown.
+ * A first-page failure clears the list. A later-page failure keeps the rows and the cursor.
+ */
+fun mergeActivityPage(
+    existing: List<ActivityRow>,
+    cursor: String?,
+    page: ActivityPage,
+    append: Boolean,
+): ActivityMerge {
+    if (page.failed || page.mapped == null) {
+        return if (append) {
+            ActivityMerge(ActivityListPhase.List, existing, cursor, hasMore = true, olderError = true)
+        } else {
+            ActivityMerge(ActivityListPhase.Error, emptyList(), null, hasMore = false, olderError = false)
+        }
+    }
+    val mapped = page.mapped
+    val seen = existing.map { it.signature }.toSet()
+    val extra = mapped.rows.filter { it.signature !in seen }
+    val rows = if (append) existing + extra else extra
+    val hasMore = mapped.rawCount == 20 && extra.isNotEmpty()
+    val phase = if (rows.isEmpty()) ActivityListPhase.Empty else ActivityListPhase.List
+    return ActivityMerge(phase, rows, mapped.cursor, hasMore, olderError = false)
+}
+
 private const val SOL_MINT = "So11111111111111111111111111111111111111112"
 private const val USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
 private const val USDT = "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"

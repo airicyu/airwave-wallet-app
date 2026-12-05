@@ -105,6 +105,52 @@ class ActivityMapTest {
     }
 
     @Test
+    fun mergeFullShortDuplicateAndFailures() {
+        val first = pageOf(20)
+        val opened = mergeActivityPage(emptyList(), null, ActivityPage(first, false), append = false)
+        assertEquals(ActivityListPhase.List, opened.phase)
+        assertEquals(20, opened.rows.size)
+        assertTrue(opened.hasMore)
+        assertEquals(false, opened.olderError)
+
+        val short = mergeActivityPage(opened.rows, opened.cursor, ActivityPage(pageOf(19, start = 21), false), append = true)
+        assertEquals(39, short.rows.size)
+        assertEquals(false, short.hasMore)
+
+        val again = mergeActivityPage(opened.rows, opened.cursor, ActivityPage(first, false), append = true)
+        assertEquals(20, again.rows.size)
+        assertEquals(false, again.hasMore)
+
+        val failed = mergeActivityPage(opened.rows, opened.cursor, ActivityPage(null, true), append = true)
+        assertEquals(opened.rows, failed.rows)
+        assertEquals(opened.cursor, failed.cursor)
+        assertTrue(failed.hasMore)
+        assertTrue(failed.olderError)
+        assertEquals(ActivityListPhase.List, failed.phase)
+
+        val firstFail = mergeActivityPage(opened.rows, opened.cursor, ActivityPage(null, true), append = false)
+        assertEquals(ActivityListPhase.Error, firstFail.phase)
+        assertTrue(firstFail.rows.isEmpty())
+        assertEquals(false, firstFail.hasMore)
+    }
+
+    private fun pageOf(count: Int, start: Int = 1): ActivityMapped {
+        val rows = (start until start + count).map { index ->
+            ActivityRow(
+                signature = "Sig%02d".format(index),
+                kind = ActivityKind.Tx,
+                lead = ActivityLead.None,
+                detail = "d",
+                timestampSec = null,
+                orbUrl = "https://orb.helius.dev/tx/Sig",
+                mints = emptyList(),
+                icons = emptyList(),
+            )
+        }
+        return ActivityMapped(rows, count, rows.last().signature)
+    }
+
+    @Test
     fun missingDecimalsHasNoAmount() {
         val body = """[{"signature":"DecSig1111111111111111111111111111111111111111111111111111111","type":"TRANSFER","tokenTransfers":[{"fromUserAccount":"$owner","toUserAccount":"DestPubkey111111111111111111111111111111111","mint":"$usdc","rawTokenAmount":{"tokenAmount":"10"}}]}]"""
         val row = rowsFromEnhanced(body, owner, false)!!.rows[0]

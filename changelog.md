@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.18.0 — 2026-12-05
+
+### Activity older rows
+
+Home Activity still starts with the latest page of at most 20 rows. Reaching the bottom of that list appends the next older page from the same Helius or signature-list source. A short page stops. A failed older page keeps the rows already shown and shows Couldn't load older activity under the list. The rows stay in memory.
+
+---
+
 ## 0.17.0 — 2026-12-05
 
 ### Address book drag reorder

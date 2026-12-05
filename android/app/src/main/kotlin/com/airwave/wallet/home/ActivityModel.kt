@@ -94,25 +94,22 @@ class ActivityModel(private val scope: CoroutineScope) {
             val page = withContext(Dispatchers.IO) { ActivityFetch.page(owner, settings, before) }
             if (gen != generation) return@launch
             inFlight = false
-            if (page.failed || page.mapped == null) {
-                if (append) {
-                    hasMore = true
-                    needLeave = true
-                    older = Older.Error
-                } else {
-                    rows = emptyList()
-                    phase = ActivityPhase.Error
-                }
+            val merged = mergeActivityPage(rows, cursor, page, append)
+            if (merged.olderError) {
+                hasMore = true
+                needLeave = true
+                older = Older.Error
                 return@launch
             }
-            val mapped = page.mapped
-            val seen = rows.map { it.signature }.toSet()
-            val extra = mapped.rows.filter { it.signature !in seen }
-            if (mapped.rawCount == 20 && extra.isEmpty()) hasMore = false else hasMore = mapped.rawCount == 20
-            cursor = mapped.cursor
-            rows = if (append) rows + extra else extra
+            hasMore = merged.hasMore
+            cursor = merged.cursor
+            rows = merged.rows
             older = Older.Off
-            phase = if (rows.isEmpty()) ActivityPhase.Empty else ActivityPhase.List
+            phase = when (merged.phase) {
+                ActivityListPhase.Error -> ActivityPhase.Error
+                ActivityListPhase.Empty -> ActivityPhase.Empty
+                ActivityListPhase.List -> ActivityPhase.List
+            }
         }
     }
 }
