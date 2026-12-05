@@ -27,13 +27,14 @@ import com.airwave.wallet.session.WalletModel
 import com.airwave.wallet.theme.AirwaveColors
 
 @Composable
-fun HomeBackBar(model: WalletModel, title: String) {
+fun HomeBackBar(model: WalletModel, title: String, backEnabled: Boolean = true) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(
-            onClick = { model.pop() },
+            onClick = { if (backEnabled) model.pop() },
+            enabled = backEnabled,
             modifier = Modifier.semantics { contentDescription = model.t("menu.back") },
         ) {
             Icon(

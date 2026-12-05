@@ -69,6 +69,23 @@ object SendMessage {
         return (measured + LOADED_PAGE - 1) / LOADED_PAGE * LOADED_PAGE
     }
 
+    fun closes(
+        owner: ByteArray,
+        tokenAccounts: List<ByteArray>,
+        token2022: Boolean,
+        blockhash: ByteArray,
+        fee: BigInteger,
+        limit: Long,
+    ): ByteArray {
+        val program = if (token2022) this.token2022 else spl
+        val keys = listOf(owner) + tokenAccounts + listOf(program)
+        val programIndex = keys.lastIndex
+        val ixs = tokenAccounts.indices.map { index ->
+            Ix(programIndex, listOf(index + 1, 0, 0), byteArrayOf(9))
+        }
+        return message(blockhash, keys, ixs, fee, limit, readonlyNonSigners = 1)
+    }
+
     fun withLimit(bytes: ByteArray, limit: Long, loaded: Long): ByteArray {
         val next = SignTxV1.write(bytes, limit, null)
         val keys = next[41].toInt() and 0xff

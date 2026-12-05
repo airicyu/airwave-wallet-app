@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <title>0.19.0 Close empty token accounts</title>
+  <style>
+    :root { --bg:#0f1419; --elev:#161c24; --fill:#1e2630; --stroke:#2a3542; --soft:#222a34; --text:#e8eef4; --muted:#9aa7b4; --dim:#6b7785; --accent:#3d9cf0; --ok:#4ecb8d; --phone-w:390px; --phone-h:780px; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:#080b0e; color:var(--text); font-family:system-ui,sans-serif; }
+    .page { max-width:1400px; margin:0 auto; padding:24px; }
+    h1 { font-size:1.2rem; }
+    .lede { color:var(--muted); max-width:52rem; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(var(--phone-w),1fr)); gap:24px; }
+    .cap { font-size:.75rem; color:var(--dim); margin-bottom:8px; }
+    .phone { width:var(--phone-w); height:var(--phone-h); border:1px solid var(--stroke); border-radius:28px; background:var(--bg); display:flex; flex-direction:column; overflow:hidden; }
+    .top { display:flex; align-items:center; gap:8px; padding:12px 12px 8px; }
+    .pill { display:flex; align-items:center; gap:8px; border:1px solid var(--stroke); border-radius:999px; padding:4px 10px 4px 4px; }
+    .av { width:28px; height:28px; border-radius:50%; background:var(--fill); }
+    .gap { flex:1; }
+    .body { flex:1; min-height:0; overflow:auto; padding:0 16px 12px; }
+    .body.center { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+    .sec { display:flex; align-items:center; justify-content:space-between; }
+    .tools { display:flex; gap:4px; align-items:center; }
+    .ib { width:36px; height:36px; display:grid; place-items:center; position:relative; color:var(--muted); }
+    .ib.live { color:#3ddc84; }
+    .ib.idle { color:#3ddc84; opacity:.32; }
+    .badge { position:absolute; right:0; bottom:0; min-width:14px; height:14px; border-radius:999px; background:#10261b; border:1px solid #1a3d2c; color:#d8ffe8; font-size:9px; font-weight:800; display:grid; place-items:center; }
+    .tabs { display:flex; border-top:1px solid var(--soft); }
+    .tabs span { flex:1; text-align:center; padding:14px 8px 22px; color:var(--dim); font-size:.85rem; }
+    .tabs span.on { color:var(--accent); font-weight:600; }
+    .bar { display:flex; align-items:center; padding:8px 4px; border-bottom:1px solid var(--soft); }
+    .bar .t { flex:1; text-align:center; font-weight:600; }
+    .pick, .row { display:flex; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid var(--soft); font-size:.86rem; }
+    .box { width:16px; height:16px; border-radius:4px; border:1.5px solid var(--accent); background:var(--accent); }
+    .box.off { background:transparent; border-color:var(--dim); }
+    .acct { flex:1; color:var(--dim); font-family:ui-monospace,monospace; font-size:.75rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .rent { color:var(--muted); font-variant-numeric:tabular-nums; }
+    .dock { border-top:1px solid var(--soft); padding:10px 12px 16px; background:var(--elev); }
+    .meta { text-align:center; color:var(--muted); font-size:.8rem; margin:0 0 8px; }
+    .primary { width:100%; border:0; background:var(--accent); color:#061018; font-weight:700; border-radius:10px; padding:12px; }
+    .primary:disabled { opacity:.4; }
+    .hero-amt { color:var(--ok); font-size:1.4rem; font-weight:650; margin:8px 0 0; }
+    .hero-sub, .batch { color:var(--muted); }
+    .batch { font-size:.75rem; color:var(--dim); margin:12px 0 0; }
+    .kv { border:1px solid var(--soft); border-radius:12px; background:var(--elev); }
+    .kv div { display:flex; justify-content:space-between; padding:8px 12px; }
+    .kv div + div { border-top:1px solid var(--soft); }
+    .kv dt { color:var(--muted); }
+    .group { margin:12px 0 4px; font-weight:600; }
+  </style>
+</head>
+<body>
+<div class="page">
+  <h1>0.19.0 Close empty token accounts</h1>
+  <p class="lede">Phone frames for the Android app. Home keeps the account pill, menu, Assets heading, and refresh. The recycle glyph sits immediately left of refresh. Confirm signs and submits in the home session. There is no second approval screen.</p>
+  <div class="grid">
+    <div>
+      <div class="cap">Home · count</div>
+      <div class="phone">
+        <div class="top"><div class="pill"><span class="av"></span><span>Imported 3</span></div><div class="gap"></div><span class="ib">⋮</span></div>
+        <div class="body">
+          <div class="sec"><h3>資產</h3><div class="tools"><span class="ib live" aria-label="收回租金，12 個空帳戶"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/><path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12"/><path d="m14 16-3 3 3 3"/><path d="M8.293 13.596 7.196 9.5 3.1 10.598"/><path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"/><path d="m13.378 9.633 4.096 1.098 1.097-4.096"/></svg><span class="badge">12</span></span><span class="ib">↻</span></div></div>
+        </div>
+        <div class="tabs"><span class="on">資產</span><span>活動</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="cap">Home · none</div>
+      <div class="phone">
+        <div class="top"><div class="pill"><span class="av"></span><span>Imported 3</span></div><div class="gap"></div><span class="ib">⋮</span></div>
+        <div class="body">
+          <div class="sec"><h3>資產</h3><div class="tools"><span class="ib idle" aria-label="沒有可收回的空帳戶"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/><path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12"/><path d="m14 16-3 3 3 3"/><path d="M8.293 13.596 7.196 9.5 3.1 10.598"/><path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"/><path d="m13.378 9.633 4.096 1.098 1.097-4.096"/></svg></span><span class="ib">↻</span></div></div>
+        </div>
+        <div class="tabs"><span class="on">資產</span><span>活動</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="cap">Pick</div>
+      <div class="phone">
+        <div class="bar"><span>←</span><div class="t">收回租金</div><span style="width:40px"></span></div>
+        <div class="body">
+          <div class="pick"><span class="box"></span><span>全選</span></div>
+          <p class="group">Imported 3 · gLdH…CLCx</p>
+          <div class="pick"><span class="box"></span><b>USDC</b><span class="acct">Ata1…9kLm</span><span class="rent">0.002039</span></div>
+          <div class="pick"><span class="box off"></span><b>MEW</b><span class="acct">Mew1…8hIj</span><span class="rent">0.002039</span></div>
+        </div>
+        <div class="dock"><p class="meta">已選 11 · 2 筆交易</p><button class="primary">下一步</button></div>
+      </div>
+    </div>
+    <div>
+      <div class="cap">Confirm</div>
+      <div class="phone">
+        <div class="bar"><span>←</span><div class="t">確認收回</div><span style="width:40px"></span></div>
+        <div class="body">
+          <p class="hero-amt">+0.022432 SOL</p>
+          <p class="hero-sub">11 個帳戶 · 2 筆交易</p>
+          <p class="hero-sub" style="color:#c75050">清單已過期，請返回重選。</p>
+          <dl class="kv"><div><dt>手續費</dt><dd>0.000020 SOL</dd></div><div><dt>簽名費</dt><dd>0.000010</dd></div><div><dt>優先費</dt><dd>0.000010</dd></div></dl>
+          <p class="batch">交易 1 · 8</p>
+          <div class="row"><b>USDC</b><span class="acct">Ata1…9kLm</span><span class="rent">0.002039</span></div>
+        </div>
+        <div class="dock"><button class="primary">確認</button></div>
+      </div>
+    </div>
+    <div>
+      <div class="cap">Sending</div>
+      <div class="phone">
+        <div class="bar"><span>←</span><div class="t">確認收回</div><span style="width:40px"></span></div>
+        <div class="body center"><div style="width:112px;height:112px;border:3px solid #14F195;border-radius:50%"></div><p style="font-size:1.28rem;font-weight:600">確認中</p><p class="hero-sub">等待這一波結束</p></div>
+      </div>
+    </div>
+    <div>
+      <div class="cap">Result</div>
+      <div class="phone">
+        <div class="bar"><span>←</span><div class="t">收回結果</div><span style="width:40px"></span></div>
+        <div class="body">
+          <p class="hero-amt">+0.016314 SOL</p>
+          <p class="hero-sub">6 筆交易</p>
+          <dl class="kv"><div><dt>已確認</dt><dd>4</dd></div><div><dt>鏈上失敗</dt><dd>1</dd></div><div><dt>已過期</dt><dd>1</dd></div></dl>
+        </div>
+        <div class="dock"><button class="primary">完成</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

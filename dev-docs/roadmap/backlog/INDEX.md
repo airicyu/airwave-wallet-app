@@ -10,7 +10,6 @@ The Chrome extension backlog does not apply here.
 
 | Item | Notes |
 |------|--------|
-| [Close empty token accounts](./close-empty-token-accounts.md) | Web 0.21.0. Reclaim rent from zero-balance token accounts. |
 | [Private balance](./private-balance.md) | Web 0.59.0. Default Ring: register, shield, unshield, private send, merge. |
 | [Wallet-driven approval](./wallet-driven-approval.md) | Web 0.61.0. Stay on auto-approval until a version adds the off path and the main-activity approval page. |
 | [SNS names](./sns-names.md) | Web 0.62.0. Send and the address book accept a `.sns` name. |

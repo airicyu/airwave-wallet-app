@@ -40,4 +40,8 @@ enum class HomeDestination {
     TokenDetail,
     TokenSend,
     SendPickAddress,
+    CloseEmptyPick,
+    CloseEmptyConfirm,
+    CloseEmptySending,
+    CloseEmptyResult,
 }

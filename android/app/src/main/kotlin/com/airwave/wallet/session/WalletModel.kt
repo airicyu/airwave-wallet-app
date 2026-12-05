@@ -11,6 +11,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.airwave.wallet.account.activateAccount
+import com.airwave.wallet.closeempty.clearCloseEmpty
+import com.airwave.wallet.closeempty.refreshCloseEmpty
 import com.airwave.wallet.account.activeAccount
 import com.airwave.wallet.account.appendAccount
 import com.airwave.wallet.account.clearSigningMaterial
@@ -53,6 +55,8 @@ class WalletModel(app: Application) : AndroidViewModel(app) {
     internal var signingSeed: ByteArray? = null
     private var lastUserActivityAt = System.currentTimeMillis()
     val holdings = HoldingsModel(viewModelScope)
+    var closeEmpty: com.airwave.wallet.closeempty.CloseEmptySession? = null
+    internal var closeEmptyGeneration: Int = 0
     val activity = ActivityModel(viewModelScope)
 
     init {
@@ -241,6 +245,7 @@ class WalletModel(app: Application) : AndroidViewModel(app) {
         secretStates = emptyMap()
         holdings.clear()
         activity.clear()
+        clearCloseEmpty()
         tokenDetailId = null
         clearSendForm()
         route = if (store.exists()) Route.Unlock else Route.Setup
@@ -307,6 +312,7 @@ class WalletModel(app: Application) : AndroidViewModel(app) {
     internal fun syncHoldings(refresh: Boolean) {
         if (address == null) return
         holdings.sync(address, settings, refresh)
+        refreshCloseEmpty()
     }
 
     fun changePassword(current: String, newPassword: String, confirm: String): String? {

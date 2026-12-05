@@ -131,6 +131,10 @@ fun HomeShell(model: WalletModel) {
             HomeDestination.TokenDetail -> TokenDetailScreen(model)
             HomeDestination.TokenSend -> TokenSendScreen(model)
             HomeDestination.SendPickAddress -> SendPickScreen(model)
+            HomeDestination.CloseEmptyPick -> com.airwave.wallet.closeempty.CloseEmptyPickScreen(model)
+            HomeDestination.CloseEmptyConfirm -> com.airwave.wallet.closeempty.CloseEmptyConfirmScreen(model)
+            HomeDestination.CloseEmptySending -> com.airwave.wallet.closeempty.CloseEmptyWaitScreen(model)
+            HomeDestination.CloseEmptyResult -> com.airwave.wallet.closeempty.CloseEmptyResultScreen(model)
         }
     }
     if (model.menuOpen) {
@@ -172,16 +176,19 @@ private fun HomeTabs(model: WalletModel) {
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    IconButton(
-                        onClick = { model.refreshHoldings() },
-                        modifier = Modifier.size(36.dp).semantics { contentDescription = model.t("assets.refresh") },
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.ic_stroke_refresh),
-                            model.t("assets.refresh"),
-                            tint = AirwaveColors.TextMuted,
-                            modifier = Modifier.size(18.dp),
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        com.airwave.wallet.closeempty.CloseEmptyEntry(model)
+                        IconButton(
+                            onClick = { model.refreshHoldings() },
+                            modifier = Modifier.size(36.dp).semantics { contentDescription = model.t("assets.refresh") },
+                        ) {
+                            Icon(
+                                painterResource(R.drawable.ic_stroke_refresh),
+                                model.t("assets.refresh"),
+                                tint = AirwaveColors.TextMuted,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
                 }
                 HomeAssetsScreen(model)

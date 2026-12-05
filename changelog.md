@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.19.0 — 2026-12-06
+
+### Close empty token accounts
+
+On Home Assets, a recycle glyph sits immediately left of refresh. It lists token accounts whose quantity is 0 for the signing address being viewed. The user selects them, confirms once, and the wallet signs and submits in the home session. Rent returns as SOL to each account's owner. A set that does not fit in one transaction is split. One failure does not cancel the others. The wait screen uses the same tracing ring as send.
+
+---
+
 ## 0.18.0 — 2026-12-05
 
 ### Activity older rows
