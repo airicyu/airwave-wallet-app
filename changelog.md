@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.17.0 — 2026-12-05
+
+### Address book drag reorder
+
+The menu address book lists each card in a rounded row with a grip. Dragging the grip shows an accent line at the drop edge and does not move the card. Release writes that order into `airwave.addressBook.v1`. Choose address shows the same order and does not drag.
+
+---
+
 ## 0.16.0 — 2026-12-03
 
 ### Off-chain message display

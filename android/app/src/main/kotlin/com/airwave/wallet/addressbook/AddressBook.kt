@@ -21,15 +21,18 @@ sealed class AddressBookFile {
 }
 
 /**
- * The outcome of add, rename, or remove before anything is written.
- * A rejection names the catalog key and leaves the previous list alone.
+ * The outcome of add, rename, remove, or reorder before anything is written.
+ * A rejection leaves the previous list alone. A blank key is a reorder the list does not announce.
  */
 sealed class AddressBookChange {
     /** The next full list, in display order. */
     data class Saved(val cards: List<AddressCard>) : AddressBookChange()
 
-    /** A catalog key. The previous list is unchanged. */
+    /** A catalog key, or a blank key when reorder is not a permutation. */
     data class Rejected(val key: String) : AddressBookChange()
+
+    /** The id order already matches the file. Nothing is written. */
+    data object Unchanged : AddressBookChange()
 }
 
 /**
@@ -61,6 +64,17 @@ object AddressBookRules {
     fun remove(cards: List<AddressCard>, id: String): AddressBookChange {
         if (cards.none { it.id == id }) return AddressBookChange.Rejected("addressCards.notFound")
         return AddressBookChange.Saved(cards.filter { it.id != id })
+    }
+
+    /** Permutes cards to orderedIds. A bad order is a blank rejection. The same order is unchanged. */
+    fun reorder(cards: List<AddressCard>, orderedIds: List<String>): AddressBookChange {
+        val byId = cards.associateBy { it.id }
+        val permutation = orderedIds.size == cards.size &&
+            orderedIds.toSet().size == orderedIds.size &&
+            orderedIds.all { it in byId }
+        if (!permutation) return AddressBookChange.Rejected("")
+        if (orderedIds == cards.map { it.id }) return AddressBookChange.Unchanged
+        return AddressBookChange.Saved(orderedIds.map { byId.getValue(it) })
     }
 
     private fun isPubkey(text: String): Boolean = try {

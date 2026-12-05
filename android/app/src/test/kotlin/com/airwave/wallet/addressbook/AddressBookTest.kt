@@ -31,6 +31,17 @@ class AddressBookTest {
     }
 
     @Test
+    fun reorderPermutationAndRejections() {
+        val cards = listOf(AddressCard("a", "A", pubkey), AddressCard("b", "B", pubkey), AddressCard("c", "", pubkey))
+        val moved = AddressBookRules.reorder(cards, listOf("b", "a", "c")) as AddressBookChange.Saved
+        assertEquals(listOf("b", "a", "c"), moved.cards.map { it.id })
+        assertTrue(AddressBookRules.reorder(cards, listOf("a", "b", "c")) is AddressBookChange.Unchanged)
+        assertEquals("", (AddressBookRules.reorder(cards, listOf("a", "a", "b")) as AddressBookChange.Rejected).key)
+        assertEquals("", (AddressBookRules.reorder(cards, listOf("a", "b", "z")) as AddressBookChange.Rejected).key)
+        assertEquals("", (AddressBookRules.reorder(cards, listOf("a", "b")) as AddressBookChange.Rejected).key)
+    }
+
+    @Test
     fun unreadableBytesStay() {
         val dir = Files.createTempDirectory("address-book").toFile()
         val file = dir.resolve("airwave.addressBook.v1")

@@ -7,11 +7,13 @@ package com.airwave.wallet.addressbook
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -24,14 +26,21 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -40,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import com.airwave.wallet.R
 import com.airwave.wallet.home.HomeBackBar
 import com.airwave.wallet.home.PickCard
@@ -47,22 +57,56 @@ import com.airwave.wallet.home.TokenSendRules
 import com.airwave.wallet.session.WalletModel
 import com.airwave.wallet.shell.HomeDestination
 import com.airwave.wallet.theme.AirwaveColors
-import com.airwave.wallet.ui.CopyIcon
 import com.airwave.wallet.vault.BurnerKeys
 
 @Composable
 internal fun AddressBookListScreen(model: WalletModel) {
     val book = model.addressBook
     var pendingDelete by remember { mutableStateOf<AddressCard?>(null) }
+    var draggingId by remember { mutableStateOf<String?>(null) }
+    var dropLine by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+    val cardBounds = remember { mutableStateMapOf<String, Rect>() }
+    var listBounds by remember { mutableStateOf<Rect?>(null) }
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    DisposableEffect(Unit) {
+        onDispose {
+            draggingId = null
+            dropLine = null
+        }
+    }
     Column(Modifier.fillMaxSize().background(AirwaveColors.Bg)) {
         Box(Modifier.fillMaxWidth()) {
             HomeBackBar(model, model.t("menu.addressBook"))
-            if (book is AddressBookFile.Cards) {
-                IconButton(
-                    onClick = { model.push(HomeDestination.AddressBookAdd) },
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
+            IconButton(
+                onClick = { model.menuOpen = true },
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .semantics { contentDescription = model.t("menu.menu") },
+            ) {
+                Icon(painterResource(R.drawable.ic_kebab), null, tint = AirwaveColors.Text)
+            }
+        }
+        if (book is AddressBookFile.Cards) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    model.t("menu.addressBook"),
+                    color = AirwaveColors.Text,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 16.sp,
+                    modifier = Modifier.weight(1f),
+                )
+                Box(
+                    Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .border(1.dp, AirwaveColors.Accent, RoundedCornerShape(10.dp))
+                        .clickable { model.push(HomeDestination.AddressBookAdd) }
                         .semantics { contentDescription = model.t("common.add") },
+                    contentAlignment = Alignment.Center,
                 ) {
                     Icon(painterResource(R.drawable.ic_stroke_plus), null, tint = AirwaveColors.Accent)
                 }
@@ -81,9 +125,51 @@ internal fun AddressBookListScreen(model: WalletModel) {
                     modifier = Modifier.padding(20.dp),
                 )
             } else {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
+                Column(
+                    Modifier
+                        .verticalScroll(scroll, enabled = draggingId == null)
+                        .onGloballyPositioned { listBounds = it.boundsInRoot() },
+                ) {
                     book.cards.forEach { card ->
-                        AddressBookRow(model, card) { pendingDelete = card }
+                        val dragging = draggingId == card.id
+                        AddressBookRow(
+                            model = model,
+                            card = card,
+                            dragging = dragging,
+                            dropBefore = dropLine?.first == card.id && dropLine?.second == true,
+                            dropAfter = dropLine?.first == card.id && dropLine?.second == false,
+                            onDelete = { pendingDelete = card },
+                            onBounds = { cardBounds[card.id] = it },
+                            onDragStart = { draggingId = card.id },
+                            onDrag = { rootY ->
+                                val view = listBounds
+                                if (view != null) {
+                                    val margin = 72f
+                                    val step = when {
+                                        rootY < view.top + margin -> -28f
+                                        rootY > view.bottom - margin -> 28f
+                                        else -> 0f
+                                    }
+                                    if (step != 0f) scope.launch { scroll.scrollBy(step) }
+                                }
+                                dropLine = cardBounds.entries.firstOrNull { (_, rect) ->
+                                    rootY >= rect.top && rootY < rect.bottom
+                                }?.let { (id, rect) -> id to (rootY < rect.top + rect.height / 2f) }
+                            },
+                            onDragEnd = {
+                                val line = dropLine
+                                val id = draggingId
+                                draggingId = null
+                                dropLine = null
+                                if (id == null || line == null) return@AddressBookRow
+                                val next = book.cards.map { it.id }.filter { it != id }.toMutableList()
+                                var index = next.indexOf(line.first)
+                                if (index < 0) return@AddressBookRow
+                                if (!line.second) index += 1
+                                next.add(index, id)
+                                model.reorderAddressCards(next)
+                            },
+                        )
                     }
                 }
             }
@@ -105,35 +191,6 @@ internal fun AddressBookListScreen(model: WalletModel) {
                 TextButton(onClick = { pendingDelete = null }) { Text(model.t("common.cancel")) }
             },
         )
-    }
-}
-
-@Composable
-private fun AddressBookRow(model: WalletModel, card: AddressCard, onDelete: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(card.name, color = AirwaveColors.Text, fontSize = 15.sp)
-            Text(BurnerKeys.short(card.address), color = AirwaveColors.TextMuted, fontSize = 13.sp)
-        }
-        CopyIcon(card.address, model.t("accounts.copy"), model.t("copy.copied"))
-        IconButton(
-            onClick = {
-                model.addressBookEditId = card.id
-                model.push(HomeDestination.AddressBookRename)
-            },
-            modifier = Modifier.semantics { contentDescription = model.t("accounts.rename") },
-        ) {
-            Icon(painterResource(R.drawable.ic_stroke_rename), null, tint = AirwaveColors.TextMuted, modifier = Modifier.size(18.dp))
-        }
-        IconButton(
-            onClick = onDelete,
-            modifier = Modifier.semantics { contentDescription = model.t("common.delete") },
-        ) {
-            Icon(painterResource(R.drawable.ic_stroke_trash), null, tint = AirwaveColors.Danger, modifier = Modifier.size(18.dp))
-        }
     }
 }
 

@@ -24,9 +24,16 @@ fun WalletModel.removeAddressCard(id: String): String? {
     return applyChange(AddressBookRules.remove(current.cards, id))
 }
 
+/** Writes a permutation of the current cards. A blank result is not shown. */
+fun WalletModel.reorderAddressCards(orderedIds: List<String>): String? {
+    val current = addressBook as? AddressBookFile.Cards ?: return "addressCards.unreadable"
+    return applyChange(AddressBookRules.reorder(current.cards, orderedIds))
+}
+
 private fun WalletModel.applyChange(change: AddressBookChange): String? {
     return when (change) {
-        is AddressBookChange.Rejected -> change.key
+        is AddressBookChange.Rejected -> change.key.ifEmpty { null }
+        AddressBookChange.Unchanged -> null
         is AddressBookChange.Saved -> {
             addressBookStore.write(change.cards)
             addressBook = AddressBookFile.Cards(change.cards)
