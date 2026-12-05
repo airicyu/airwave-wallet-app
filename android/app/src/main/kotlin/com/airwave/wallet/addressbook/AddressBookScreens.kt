@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
@@ -31,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.airwave.wallet.R
 import com.airwave.wallet.home.HomeBackBar
+import com.airwave.wallet.home.PickCard
 import com.airwave.wallet.home.TokenSendRules
 import com.airwave.wallet.session.WalletModel
 import com.airwave.wallet.shell.HomeDestination
@@ -235,21 +236,14 @@ internal fun AddressBookPickRows(model: WalletModel, onPick: (String) -> Unit) {
                 modifier = Modifier.padding(20.dp),
             )
         } else {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp)) {
                 book.cards.forEach { card ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { onPick(card.address) }
-                            .padding(horizontal = 20.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(Modifier.size(8.dp).background(AirwaveColors.TextMuted, CircleShape))
-                        Column(Modifier.padding(start = 12.dp)) {
-                            Text(card.name, color = AirwaveColors.Text, fontSize = 15.sp)
-                            Text(BurnerKeys.short(card.address), color = AirwaveColors.TextMuted, fontSize = 13.sp)
-                        }
-                    }
+                    PickCard(
+                        label = card.name.ifBlank { BurnerKeys.short(card.address) },
+                        address = card.address,
+                        mark = R.drawable.ic_stroke_book to Color(0xFF6CB4E8),
+                        onClick = { onPick(card.address) },
+                    )
                 }
             }
         }

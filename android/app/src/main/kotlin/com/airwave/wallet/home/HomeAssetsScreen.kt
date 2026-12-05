@@ -178,6 +178,8 @@ internal fun HoldingShield(score: String?) {
                 fontSize = 8.sp,
                 fontWeight = FontWeight.Bold,
                 lineHeight = 11.sp,
+                maxLines = 1,
+                softWrap = false,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .offset(x = 2.dp, y = 2.dp)

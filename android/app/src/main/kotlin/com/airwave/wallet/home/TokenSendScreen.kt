@@ -10,9 +10,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -46,6 +47,8 @@ import com.airwave.wallet.session.confirmTokenSend
 import java.math.BigInteger
 import com.airwave.wallet.theme.AirwaveColors
 import com.airwave.wallet.ui.SendAurora
+import com.airwave.wallet.vault.AccountKind
+import com.airwave.wallet.vault.AccountRecord
 import com.airwave.wallet.vault.BurnerKeys
 
 /**
@@ -163,9 +166,9 @@ fun SendPickScreen(model: WalletModel) {
     val rows = model.accountRows.filter { it.id != active }
     Column(Modifier.fillMaxSize()) {
         HomeBackBar(model, model.t("addressCards.pick"))
-        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-            TabChip(model.t("addressCards.tabWallet"), tab == 0, Modifier.weight(1f)) { tab = 0 }
-            TabChip(model.t("addressCards.tabCards"), tab == 1, Modifier.weight(1f)) { tab = 1 }
+        Row(Modifier.fillMaxWidth()) {
+            PickTab(model.t("addressCards.tabWallet"), tab == 0, Modifier.weight(1f)) { tab = 0 }
+            PickTab(model.t("addressCards.tabCards"), tab == 1, Modifier.weight(1f)) { tab = 1 }
         }
         if (tab == 1) {
             com.airwave.wallet.addressbook.AddressBookPickRows(model) { address ->
@@ -179,28 +182,17 @@ fun SendPickScreen(model: WalletModel) {
                 modifier = Modifier.padding(20.dp),
             )
         } else {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp)) {
                 rows.forEach { row ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                model.updateSendRecipient(row.address)
-                                model.pop()
-                            }
-                            .padding(horizontal = 20.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            Modifier
-                                .size(16.dp)
-                                .border(2.dp, AirwaveColors.TextMuted, CircleShape),
-                        )
-                        Column(Modifier.padding(start = 12.dp)) {
-                            Text(row.label.ifBlank { row.address }, color = AirwaveColors.Text, fontSize = 15.sp)
-                            Text(BurnerKeys.short(row.address), color = AirwaveColors.TextMuted, fontSize = 13.sp)
-                        }
-                    }
+                    PickCard(
+                        label = row.label.ifBlank { row.address },
+                        address = row.address,
+                        mark = accountMark(row),
+                        onClick = {
+                            model.updateSendRecipient(row.address)
+                            model.pop()
+                        },
+                    )
                 }
             }
         }
@@ -243,15 +235,55 @@ private fun Chip(label: String, enabled: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun TabChip(label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Text(
-        label,
-        color = if (on) AirwaveColors.Bg else AirwaveColors.TextMuted,
-        textAlign = TextAlign.Center,
-        modifier = modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(if (on) AirwaveColors.Accent else AirwaveColors.Fill)
+private fun PickTab(label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier.clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            label,
+            color = if (on) AirwaveColors.Text else AirwaveColors.TextMuted,
+            fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(vertical = 12.dp),
+        )
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(2.dp)
+                .background(if (on) AirwaveColors.Accent else Color(0xFF3A4654)),
+        )
+    }
+}
+
+internal fun accountMark(row: AccountRecord): Pair<Int, Color> = when (row.kind) {
+    AccountKind.Combined -> R.drawable.ic_stroke_layers to Color(0xFFC084FC)
+    AccountKind.Watch -> R.drawable.ic_stroke_eye to Color(0xFF6CB4E8)
+    else -> R.drawable.ic_stroke_key to Color(0xFFD08B5B)
+}
+
+@Composable
+internal fun PickCard(label: String, address: String, mark: Pair<Int, Color>, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp)
+            .clip(shape)
+            .border(1.dp, Color(0xFF3A4654), shape)
             .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
-    )
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painterResource(mark.first),
+            contentDescription = null,
+            tint = mark.second,
+            modifier = Modifier.size(18.dp),
+        )
+        Column(Modifier.padding(start = 12.dp)) {
+            Text(label, color = AirwaveColors.Text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+            Text(BurnerKeys.short(address), color = AirwaveColors.TextMuted, fontSize = 13.sp)
+        }
+    }
 }

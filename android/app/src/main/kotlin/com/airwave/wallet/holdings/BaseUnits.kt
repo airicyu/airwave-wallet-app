@@ -40,9 +40,13 @@ object BaseUnits {
         return price.multiply(ScaledUiAmount.quotient(raw, decimals, multiplier)).setScale(2, RoundingMode.HALF_UP)
     }
 
-    fun scoreAboveZero(text: String): Boolean {
-        val score = decimalOrNull(text) ?: return false
-        return score.compareTo(BigDecimal.ZERO) > 0
+    /** Jupiter organicScore for the verified-shield badge. Matches the web wallet label. */
+    fun organicScoreLabel(text: String): String? {
+        val score = decimalOrNull(text) ?: return null
+        val rounded = score.setScale(0, RoundingMode.HALF_UP).toBigInteger()
+        if (rounded.signum() <= 0) return null
+        if (rounded >= BigInteger.valueOf(1000)) return "99+"
+        return rounded.toString()
     }
 
     private fun decimalOrNull(text: String): BigDecimal? {

@@ -180,7 +180,7 @@ object SignTxRun {
                     val short = BurnerKeys.short(row.mint)
                     val symbol = hit.symbol.ifEmpty { short }
                     val name = if (hit.symbol.isEmpty()) short else "${hit.symbol} · $short"
-                    val score = hit.organicScore?.takeIf { BaseUnits.scoreAboveZero(it) }
+                    val score = hit.organicScore?.let { BaseUnits.organicScoreLabel(it) }
                     row.copy(name = name, symbol = symbol, verified = hit.verified, organicScore = score)
                 }
             }

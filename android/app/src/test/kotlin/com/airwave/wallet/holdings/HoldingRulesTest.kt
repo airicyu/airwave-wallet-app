@@ -16,6 +16,17 @@ import java.math.BigInteger
  */
 class HoldingRulesTest {
     @Test
+    fun organicScoreLabelRoundsLikeWeb() {
+        assertNull(BaseUnits.organicScoreLabel("0"))
+        assertNull(BaseUnits.organicScoreLabel("-1"))
+        assertEquals("1", BaseUnits.organicScoreLabel("0.6"))
+        assertEquals("69", BaseUnits.organicScoreLabel("69.18770"))
+        assertEquals("97", BaseUnits.organicScoreLabel("97.33886"))
+        assertEquals("100", BaseUnits.organicScoreLabel("100"))
+        assertEquals("99+", BaseUnits.organicScoreLabel("1000"))
+    }
+
+    @Test
     fun formatOneLamportAndHalf() {
         assertEquals("0.000000001", BaseUnits.formatBaseUnits(BigInteger.ONE, 9))
         assertEquals("1", BaseUnits.formatBaseUnits(BigInteger.TEN.pow(9), 9))
