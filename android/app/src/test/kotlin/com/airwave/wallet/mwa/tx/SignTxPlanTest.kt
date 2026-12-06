@@ -49,6 +49,24 @@ class SignTxPlanTest {
     }
 
     @Test
+    fun v0LookupIndexStillListsInstructions() {
+        val bytes = legacy(signed = false).toMutableList()
+        val messageAt = 1 + 64
+        bytes.add(messageAt, 0x80.toByte())
+        val accountsLen = bytes.lastIndex - 1
+        bytes[accountsLen] = 1
+        bytes.add(accountsLen + 1, 4)
+        val loaded = "11111111111111111111111111111112"
+        val shown = SignTxWire.compiled(bytes.toByteArray(), listOf(loaded, loaded, loaded))
+        assertEquals(1, shown.instructions.size)
+        assertEquals(loaded, shown.instructions.single().accounts.single())
+        val writable = listOf("A")
+        val readonly = listOf("B")
+        assertEquals(listOf("A", "B"), SignTxLookups.ordered(writable, readonly, 1, 1))
+        assertNull(SignTxLookups.ordered(writable, emptyList(), 1, 1))
+    }
+
+    @Test
     fun v0MarkerIsNotLegacy() {
         val bytes = legacy(signed = false).toMutableList()
         val messageAt = 1 + 64

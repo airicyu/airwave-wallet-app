@@ -1,6 +1,6 @@
 # 0.21.0 — Sign simulation failure sheet
 
-- **Status:** `in progress`
+- **Status:** `shipped` (2026-12-07). Matches the roadmap table. Changelog: [`changelog.md`](../../../changelog.md) heading `0.21.0 — 2026-12-07`.
 - **Previous:** [0.20.0](../0.20.0/INDEX.md) (shipped).
 - **Source:** Extension roadmap [0.63.0](https://github.com/airicyu/airwave-wallet) (shipped), sign-approval failure sheet only. This app has no 3-second auto-simulation, so the extension's timer pause and `BlockhashNotFound` timer stop are not copied.
 - **Screen:** Phone frames in [`dev-docs/design-demos/0.21.0-sim-fail-sheet.html`](../../design-demos/0.21.0-sim-fail-sheet.html). The rest of the sign-transaction chrome stays [0.7.0](../0.7.0/INDEX.md) Screen and [0.9.0](../0.9.0/INDEX.md) Screen. This version replaces only the on-chain simulation failure block inside the expected-changes card.

@@ -50,10 +50,17 @@ object SignTxWire {
     /** Account keys and compiled instructions for the details panel. Empty when the bytes do not parse. */
     data class CompiledTx(val keys: List<String>, val instructions: List<CompiledIx>)
 
-    fun compiled(bytes: ByteArray): CompiledTx = try {
-        if (bytes.isNotEmpty() && bytes[0] == 0x81.toByte()) SignTxV1.compiled(bytes) else compiledLegacy(bytes)
+    fun compiled(bytes: ByteArray, loaded: List<String> = emptyList()): CompiledTx = try {
+        if (bytes.isNotEmpty() && bytes[0] == 0x81.toByte()) SignTxV1.compiled(bytes) else compiledLegacy(bytes, loaded)
     } catch (_: RuntimeException) {
         CompiledTx(emptyList(), emptyList())
+    }
+
+    /** v0 address-table lookups in message order. Empty for legacy, v1, or a bad suffix. */
+    internal fun addressLookups(bytes: ByteArray): List<AltLookup> = try {
+        if (versionOf(bytes) != TxVersion.V0) emptyList() else readLookups(parseLegacy(bytes).suffix)
+    } catch (_: RuntimeException) {
+        emptyList()
     }
 
     /** Message bytes for the Solana Explorer inspector, without the signature tail. */
@@ -274,13 +281,34 @@ object SignTxWire {
         if (found >= 0) ixs[found] = ix else ixs.add(0, ix)
     }
 
-    private fun compiledLegacy(bytes: ByteArray): CompiledTx {
+    private fun compiledLegacy(bytes: ByteArray, loaded: List<String>): CompiledTx {
         val parsed = parseLegacy(bytes)
-        val keys = parsed.keys.map { BurnerKeys.base58(it) }
+        val keys = parsed.keys.map { BurnerKeys.base58(it) } + loaded
+        fun keyAt(index: Int): String = keys.getOrElse(index) { "ALT #$index" }
         val ixs = parsed.instructions.map { ix ->
-            CompiledIx(keys[ix.programIdIndex], ix.accounts.map { keys[it] }, ix.data)
+            CompiledIx(keyAt(ix.programIdIndex), ix.accounts.map { keyAt(it) }, ix.data)
         }
         return CompiledTx(keys, ixs)
     }
+
+    private fun readLookups(suffix: ByteArray): List<AltLookup> {
+        if (suffix.isEmpty()) return emptyList()
+        val (count, after) = SignTxCodec.readShortVec(suffix, 0)
+        var offset = after
+        return List(count) {
+            val table = suffix.copyOfRange(offset, offset + 32)
+            offset += 32
+            val (writableLen, afterWritable) = SignTxCodec.readShortVec(suffix, offset)
+            val writable = IntArray(writableLen) { n -> suffix[afterWritable + n].toInt() and 0xff }
+            offset = afterWritable + writableLen
+            val (readonlyLen, afterReadonly) = SignTxCodec.readShortVec(suffix, offset)
+            val readonly = IntArray(readonlyLen) { n -> suffix[afterReadonly + n].toInt() and 0xff }
+            offset = afterReadonly + readonlyLen
+            AltLookup(table, writable, readonly)
+        }
+    }
 }
+
+/** One v0 address-lookup-table reference: table key, then writable and readonly indexes into that table. */
+internal data class AltLookup(val table: ByteArray, val writable: IntArray, val readonly: IntArray)
 

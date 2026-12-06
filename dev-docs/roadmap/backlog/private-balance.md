@@ -8,4 +8,4 @@ A signing account can keep a private balance on Helius's permissionless Default 
 
 ## App
 
-The Android app has public holdings, public send, and the Jupiter trust shield on a row. It has no private-balance tab and no register, shield, unshield, private send, or merge. A later version would add that Default Ring loop. Do not add the 0.61.0 approval switch in the same slice unless that version also adds the main-activity approval screen. See [wallet-driven approval](./wallet-driven-approval.md).
+Scheduled as [0.22.0](../0.22.0/INDEX.md) (`draft`). That INDEX is the contract. This note stays until that version ships. Do not add the 0.61.0 approval switch in the same slice unless that version also adds the main-activity approval screen. See [wallet-driven approval](./wallet-driven-approval.md).

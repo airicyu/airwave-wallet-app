@@ -40,7 +40,9 @@ Versions proceed one named INDEX at a time. Do not open the next number unless t
 | [0.18.0](./0.18.0/INDEX.md) | shipped | Activity: scroll to the bottom to append the next older page |
 | [0.19.0](./0.19.0/INDEX.md) | shipped | Close empty token accounts: reclaim rent from zero-balance token accounts |
 | [0.20.0](./0.20.0/INDEX.md) | shipped | SNS names: public Send and the address book accept a `.sns` name via the SNS SDK Proxy |
-| [0.21.0](./0.21.0/INDEX.md) | in progress | Sign simulation failure sheet: on-chain `err` and logs open over the approval and stay the snapshot from that tap |
+| [0.21.0](./0.21.0/INDEX.md) | shipped | Sign simulation failure sheet: on-chain `err` and logs open over the approval and stay the snapshot from that tap |
+| [0.21.1](./0.21.1/INDEX.md) | shipped | Sign approval: token icons, mint line with copy, smaller row, viewport scrollbar |
+| [0.22.0](./0.22.0/INDEX.md) | draft | Private balance on the Default Ring via the Rust `spr-client`, loaded in the APK. Screen chrome is not decided |
 
 **Patch** (`0.1.1`, …) = bugfix for the current minor only. **Minor** (`0.2.0`, …) = new scheduled features.
 

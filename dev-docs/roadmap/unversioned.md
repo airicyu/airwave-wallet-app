@@ -8,4 +8,4 @@ After the user assigns the batch, move the items into that version's INDEX and c
 
 ## Current
 
-None.
+- v0 address-lookup resolution for the sign-transaction instruction card: `SignTxLookups` orders loaded addresses from simulation or the lookup tables, and the instruction card compiles with that list. Not part of 0.21.1.

@@ -154,39 +154,40 @@ private fun TrustSlot(row: HoldingRow) {
 }
 
 @Composable
-internal fun HoldingShield(score: String?) {
+internal fun HoldingShield(score: String?, size: Dp = 26.dp) {
+    val scale = size.value / 26f
     val fill = lerp(AirwaveColors.BgElevated, AirwaveColors.Ok, 0.18f)
     val badgeFill = lerp(AirwaveColors.Bg, AirwaveColors.Ok, 0.16f)
     val badgeStroke = lerp(AirwaveColors.Stroke, AirwaveColors.Ok, 0.35f)
-    Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         Box(
             Modifier
                 .matchParentSize()
-                .clip(RoundedCornerShape(7.dp))
+                .clip(RoundedCornerShape((7 * scale).dp))
                 .background(fill),
         )
         Icon(
             painter = painterResource(R.drawable.ic_token_trust_verified),
             contentDescription = null,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size((16 * scale).dp),
             tint = Color.Unspecified,
         )
         if (!score.isNullOrBlank()) {
             Text(
                 score,
                 color = AirwaveColors.Ok,
-                fontSize = 8.sp,
+                fontSize = (8 * scale).sp,
                 fontWeight = FontWeight.Bold,
-                lineHeight = 11.sp,
+                lineHeight = (11 * scale).sp,
                 maxLines = 1,
                 softWrap = false,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .offset(x = 2.dp, y = 2.dp)
-                    .clip(RoundedCornerShape(4.dp))
+                    .offset(x = (2 * scale).dp, y = (2 * scale).dp)
+                    .clip(RoundedCornerShape((4 * scale).dp))
                     .background(badgeFill)
-                    .border(1.dp, badgeStroke, RoundedCornerShape(4.dp))
-                    .padding(horizontal = 3.dp),
+                    .border(1.dp, badgeStroke, RoundedCornerShape((4 * scale).dp))
+                    .padding(horizontal = (3 * scale).dp),
             )
         }
     }

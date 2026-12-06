@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.21.1 — 2026-12-07
+
+### Sign approval expected changes
+
+Each expected balance change on sign and sign-and-send shows a smaller shield and token icon. The symbol is one line. An SPL mint sits on the next line with copy of the full mint. Native SOL uses the wrapped-SOL icon and has no mint line. The signed amount is 15sp. When the approval is taller than the screen, a scrollbar stays on the right edge and tracks the scroll. Dragging that strip does not move the list. Dragging the content does.
+
+---
+
+## 0.21.0 — 2026-12-07
+
+### Sign simulation failure sheet
+
+An on-chain simulation failure on sign or sign-and-send no longer expands inside the expected-changes card. Failure details opens a sheet over the whole approval. The sheet keeps the error JSON and the last 20 simulation logs from that tap. Copy writes that text. Close and system Back dismiss the sheet and leave the request open. A refresh already in flight may update the card and does not rewrite the open sheet. RPC failures, unparseable transactions, and send-submit failures stay inline.
+
+---
+
 ## 0.20.0 — 2026-12-06
 
 ### SNS names

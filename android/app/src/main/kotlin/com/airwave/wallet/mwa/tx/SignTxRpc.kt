@@ -14,6 +14,8 @@ data class TxSimulation(
     val postBalances: List<BigInteger>?,
     val preTokens: List<SimTokenBalance> = emptyList(),
     val postTokens: List<SimTokenBalance> = emptyList(),
+    val loadedWritable: List<String> = emptyList(),
+    val loadedReadonly: List<String> = emptyList(),
 )
 
 /** One token balance row from simulateTransaction. */
@@ -43,6 +45,7 @@ object SignTxRpc {
         val units = if (value.isNull("unitsConsumed")) null else value.optLong("unitsConsumed")
         val logs = value.optJSONArray("logs")
         val kept = if (logs == null) emptyList() else List(logs.length()) { logs.optString(it) }
+        val loaded = value.optJSONObject("loadedAddresses")
         return TxSimulation(
             err,
             SignTxFail.tail(kept),
@@ -51,6 +54,8 @@ object SignTxRpc {
             balances(value, "postBalances"),
             tokens(value, "preTokenBalances"),
             tokens(value, "postTokenBalances"),
+            strings(loaded, "writable"),
+            strings(loaded, "readonly"),
         )
     }
 
@@ -75,6 +80,11 @@ object SignTxRpc {
                 decimals = ui.optInt("decimals", 0),
             )
         }.filterNotNull().filter { it.mint.isNotEmpty() }
+    }
+
+    private fun strings(value: JSONObject?, key: String): List<String> {
+        val array = value?.optJSONArray(key) ?: return emptyList()
+        return List(array.length()) { array.optString(it) }.filter { it.isNotEmpty() }
     }
 
     private fun balances(value: JSONObject, key: String): List<BigInteger>? {

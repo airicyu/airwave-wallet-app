@@ -1,6 +1,7 @@
 package com.airwave.wallet.mwa.tx
 
 import com.airwave.wallet.holdings.BaseUnits
+import com.airwave.wallet.holdings.HoldingIds
 import com.airwave.wallet.holdings.HoldingsHttp
 import com.airwave.wallet.holdings.JupiterMintMeta
 import com.airwave.wallet.holdings.ScaledUiAmount
@@ -57,12 +58,13 @@ object SignTxRun {
         )
             ?: return original to failed(devnetStrip, "TX_UNPARSEABLE", emptyList(), null)
         val sim = if (walletRpc == null) null else SignTxRpc.simulate(walletRpc, prepared.bytes)
+        val loaded = SignTxLookups.resolve(prepared.bytes, sim, walletRpc)
         val ui = if (sim == null) {
-            failed(devnetStrip, "SIM_RPC", prepared)
+            failed(devnetStrip, "SIM_RPC", prepared, loaded)
         } else if (sim.err != null) {
-            failedOnChain(devnetStrip, sim, prepared)
+            failedOnChain(devnetStrip, sim, prepared, loaded)
         } else {
-            success(devnetStrip, prepared, sim, signer, settings)
+            success(devnetStrip, prepared, sim, signer, settings, loaded)
         }
         return prepared.bytes to ui
     }
@@ -86,16 +88,16 @@ object SignTxRun {
             instructions = emptyList(),
         )
 
-    private fun failedOnChain(devnetStrip: Boolean, sim: TxSimulation, prepared: SignTxPrepared): SignTxUi =
-        base(devnetStrip, prepared).copy(
+    private fun failedOnChain(devnetStrip: Boolean, sim: TxSimulation, prepared: SignTxPrepared, loaded: List<String>): SignTxUi =
+        base(devnetStrip, prepared, loaded).copy(
             failureTitle = true,
             failureReason = SignTxFail.shortReason(sim.logs, SignTxFail.compact(sim.err)),
             failSnapshot = SignTxFail.snapshot(SignTxFail.pretty(sim.err), sim.logs),
             deltas = emptyList(),
         )
 
-    private fun failed(devnetStrip: Boolean, reason: String, prepared: SignTxPrepared): SignTxUi =
-        base(devnetStrip, prepared).copy(failureTitle = true, failureReason = reason, deltas = emptyList())
+    private fun failed(devnetStrip: Boolean, reason: String, prepared: SignTxPrepared, loaded: List<String>): SignTxUi =
+        base(devnetStrip, prepared, loaded).copy(failureTitle = true, failureReason = reason, deltas = emptyList())
 
     private fun failed(devnetStrip: Boolean, reason: String, instructions: List<String>, prepared: SignTxPrepared?): SignTxUi =
         SignTxUi(false, null, devnetStrip, true, reason, emptyList(), null, null, null, "", "", false, false, false, instructions)
@@ -106,12 +108,13 @@ object SignTxRun {
         sim: TxSimulation,
         signer: String?,
         settings: AirwaveSettings,
+        loaded: List<String>,
     ): SignTxUi {
         val rows = labelTokens(deltas(prepared.bytes, sim, signer), settings)
-        return base(devnetStrip, prepared).copy(deltas = rows)
+        return base(devnetStrip, prepared, loaded).copy(deltas = rows)
     }
 
-    private fun base(devnetStrip: Boolean, prepared: SignTxPrepared): SignTxUi {
+    private fun base(devnetStrip: Boolean, prepared: SignTxPrepared, loaded: List<String>): SignTxUi {
         val priority = prepared.priorityLamports
         val total = if (priority == null) null else prepared.signatureLamports.add(priority)
         val second = if (prepared.version == TxVersion.V1) priority?.toString().orEmpty() else prepared.cuPrice?.toString().orEmpty()
@@ -131,6 +134,7 @@ object SignTxRun {
             editable = prepared.editable,
             cuWriteError = prepared.cuWriteError,
             instructions = SignTxWire.inspect(prepared.bytes)?.instructionPrograms ?: emptyList(),
+            loadedAddresses = loaded,
         )
     }
 
@@ -173,23 +177,29 @@ object SignTxRun {
 
     private fun labelTokens(rows: List<SignTxDelta>, settings: AirwaveSettings): List<SignTxDelta> {
         val mints = rows.map { it.mint }.filter { it.isNotEmpty() }.distinct()
-        if (mints.isEmpty()) return rows
-        val hits = if (settings.cluster == Cluster.Mainnet) jupiter(mints, settings) else null
+        val lookup = (mints + HoldingIds.WRAPPED).distinct()
+        val hits = if (settings.cluster == Cluster.Mainnet) jupiter(lookup, settings) else null
+        val solIcon = hits?.get(HoldingIds.WRAPPED)?.iconUrl
         val endpoint = RpcResolver.endpointForCluster(settings.cluster, settings)
-        val multipliers = if (endpoint == null) emptyMap() else ScaledUiMints.load(endpoint, mints)
+        val multipliers = if (endpoint == null || mints.isEmpty()) emptyMap() else ScaledUiMints.load(endpoint, mints)
         return rows.map { row ->
-            val named = if (row.mint.isEmpty() || hits == null) {
-                row
+            val named = if (row.mint.isEmpty()) {
+                row.copy(iconUrl = solIcon)
             } else {
-                val hit = hits[row.mint]
+                val hit = hits?.get(row.mint)
                 if (hit == null) {
                     row
                 } else {
                     val short = BurnerKeys.short(row.mint)
                     val symbol = hit.symbol.ifEmpty { short }
-                    val name = if (hit.symbol.isEmpty()) short else "${hit.symbol} · $short"
                     val score = hit.organicScore?.let { BaseUnits.organicScoreLabel(it) }
-                    row.copy(name = name, symbol = symbol, verified = hit.verified, organicScore = score)
+                    row.copy(
+                        name = symbol,
+                        symbol = symbol,
+                        verified = hit.verified,
+                        organicScore = score,
+                        iconUrl = hit.iconUrl,
+                    )
                 }
             }
             val multiplier = multipliers[named.mint] ?: return@map named

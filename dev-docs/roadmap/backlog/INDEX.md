@@ -10,5 +10,5 @@ The Chrome extension backlog does not apply here.
 
 | Item | Notes |
 |------|--------|
-| [Private balance](./private-balance.md) | Web 0.59.0. Default Ring: register, shield, unshield, private send, merge. |
+| [Private balance](./private-balance.md) | Scheduled as [0.22.0](../0.22.0/INDEX.md) (`draft`). Web 0.59.0. Default Ring via in-APK `spr-client`. |
 | [Wallet-driven approval](./wallet-driven-approval.md) | Web 0.61.0. Stay on auto-approval until a version adds the off path and the main-activity approval page. |

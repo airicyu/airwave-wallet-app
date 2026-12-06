@@ -7,6 +7,8 @@ import com.airwave.wallet.session.WalletModel
 import com.airwave.wallet.session.WalletOperationKind
 import com.airwave.wallet.session.WalletOperationRequest
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,11 +23,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -38,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -59,7 +66,9 @@ import com.airwave.wallet.mwa.tx.SignTxMath
 import com.airwave.wallet.mwa.tx.SignTxUi
 import com.airwave.wallet.mwa.tx.SignTxWire
 import com.airwave.wallet.home.HoldingShield
+import com.airwave.wallet.home.TokenIcon
 import com.airwave.wallet.theme.AirwaveColors
+import com.airwave.wallet.ui.CopyIcon
 import com.airwave.wallet.vault.BurnerKeys
 import java.math.BigInteger
 
@@ -99,8 +108,10 @@ internal fun SignTxBody(
     val mismatch = ui?.mismatch
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
+        val scroll = rememberScrollState()
+        Box(Modifier.weight(1f)) {
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            Modifier.fillMaxSize().signTxScrollbar(scroll).verticalScroll(scroll),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -160,7 +171,7 @@ internal fun SignTxBody(
                         ui == null || ui.loading -> Text(model.t("mwa.signTx.estimating"), color = AirwaveColors.TextMuted)
                         ui.failureTitle -> SignTxFailure(model, ui) { snap -> failSheet = snap }
                         ui.deltas.isEmpty() -> Unit
-                        else -> ui.deltas.forEach { DeltaRow(it) }
+                        else -> ui.deltas.forEach { DeltaRow(model, it) }
                     }
                 }
                 if (ui != null) {
@@ -197,6 +208,26 @@ internal fun SignTxBody(
             }
             }
         }
+        if (scroll.maxValue > 0) {
+            Box(
+                Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxHeight()
+                    .width(6.dp)
+                    .pointerInput(Unit) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            down.consume()
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                event.changes.forEach { it.consume() }
+                                if (event.changes.none { it.pressed }) break
+                            }
+                        }
+                    },
+            )
+        }
+        }
         BottomPair(
             ghost = model.t("mwa.reject"),
             primary = model.t("mwa.approve"),
@@ -214,22 +245,55 @@ internal fun SignTxBody(
 }
 
 @Composable
-private fun DeltaRow(row: SignTxDelta) {
+private fun DeltaRow(model: WalletModel, row: SignTxDelta) {
     val magnitude = row.amountLabel ?: BaseUnits.formatBaseUnits(BigInteger(row.raw), row.decimals)
     val shown = (if (row.positive) "+" else "−") + magnitude + " " + row.symbol
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
-            if (row.verified) HoldingShield(row.organicScore)
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+            if (row.verified || row.mint.isEmpty()) HoldingShield(if (row.mint.isEmpty()) null else row.organicScore, 18.dp)
         }
-        if (row.mint.isEmpty()) {
-            Box(Modifier.size(28.dp).background(AirwaveColors.Fill, CircleShape), contentAlignment = Alignment.Center) {
-                Text("SOL", color = AirwaveColors.Text, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        TokenIcon(row.iconUrl, 20.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(row.symbol.ifEmpty { row.name }, color = AirwaveColors.Text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            if (row.mint.isNotEmpty()) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(BurnerKeys.short(row.mint), color = AirwaveColors.TextMuted, fontSize = 12.sp)
+                    CopyIcon(row.mint, model.t("accounts.copy"), model.t("copy.copied"), size = 14.dp)
+                }
             }
-        } else {
-            Box(Modifier.size(28.dp))
         }
-        Text(row.name, color = AirwaveColors.Text, modifier = Modifier.weight(1f))
-        Text(shown, color = if (row.positive) AirwaveColors.Ok else AirwaveColors.Danger, fontWeight = FontWeight.SemiBold)
+        Text(shown, color = if (row.positive) AirwaveColors.Ok else AirwaveColors.Danger, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+    }
+}
+
+@Composable
+private fun Modifier.signTxScrollbar(state: androidx.compose.foundation.ScrollState): Modifier {
+    val offset = state.value
+    val max = state.maxValue
+    return drawWithContent {
+        drawContent()
+        if (max <= 0) return@drawWithContent
+        val barWidth = 4.dp.toPx()
+        val inset = 2.dp.toPx()
+        val minBar = 36.dp.toPx()
+        val viewport = size.height - inset * 2
+        val content = viewport + max
+        val barHeight = (viewport / content * viewport).coerceAtMost(viewport).coerceAtLeast(minOf(minBar, viewport))
+        val travel = (viewport - barHeight).coerceAtLeast(0f)
+        val y = inset + offset / max.toFloat() * travel
+        val x = size.width - barWidth - inset
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.12f),
+            topLeft = Offset(x, inset),
+            size = Size(barWidth, viewport),
+            cornerRadius = CornerRadius(barWidth, barWidth),
+        )
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.72f),
+            topLeft = Offset(x, y),
+            size = Size(barWidth, barHeight),
+            cornerRadius = CornerRadius(barWidth, barWidth),
+        )
     }
 }
 
@@ -360,7 +424,7 @@ private fun FeeEditor(
 
 @Composable
 private fun InstructionCard(model: WalletModel, surface: TxApprovalSurface) {
-    val tx = SignTxWire.compiled(surface.working)
+    val tx = SignTxWire.compiled(surface.working, surface.signUi?.loadedAddresses.orEmpty())
     val rows = SignTxIx.show(tx)
     var openRaw by remember { mutableStateOf(false) }
     Column(Modifier.elevatedCard(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
