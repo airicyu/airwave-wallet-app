@@ -5,7 +5,11 @@ import com.airwave.wallet.holdings.HoldingRow
 import com.airwave.wallet.holdings.HoldingsHttp
 import com.airwave.wallet.holdings.RpcHoldings
 import com.airwave.wallet.holdings.TokenProgramKind
+import com.airwave.wallet.addressbook.AddressBookFile
 import com.airwave.wallet.home.TokenSendRules
+import com.airwave.wallet.sns.SnsName
+import com.airwave.wallet.sns.SnsProxy
+import com.airwave.wallet.sns.SnsSchedule
 import com.airwave.wallet.mwa.tx.SignTxMath
 import com.airwave.wallet.mwa.tx.SignTxV1
 import com.airwave.wallet.settings.RpcResolver
@@ -14,6 +18,7 @@ import com.airwave.wallet.solana.SolanaJsonRpc
 import com.airwave.wallet.vault.BurnerKeys
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.math.BigInteger
@@ -22,17 +27,91 @@ import java.math.BigInteger
  * Builds, approves, and submits one in-wallet send from the home stack.
  * The unsigned bytes stay in memory on the session.
  */
+fun WalletModel.armSnsResolve() {
+    resolveJob?.cancel()
+    val raw = sendRecipient
+    val direct = raw.trim()
+    if (TokenSendRules.isPubkey(direct)) {
+        sendPill = direct
+        sendPillName = null
+        return
+    }
+    val name = SnsName.finished(raw)
+    if (name == null) {
+        sendPill = null
+        sendPillName = null
+        return
+    }
+    if (sendPillName != name) {
+        sendPill = null
+        sendPillName = null
+    }
+    val wait = SnsSchedule.waitMs(System.currentTimeMillis(), lastLookupAt)
+    val generation = sendGen
+    resolveJob = viewModelScope.launch {
+        delay(wait)
+        if (generation != sendGen) return@launch
+        lastLookupAt = System.currentTimeMillis()
+        val address = withContext(Dispatchers.IO) { SnsProxy.resolve(name) }
+        if (generation != sendGen || SnsName.finished(sendRecipient) != name) return@launch
+        sendPill = address
+        sendPillName = if (address == null) null else name
+    }
+}
+
+internal fun WalletModel.matchesBook(): Boolean {
+    val cards = (addressBook as? AddressBookFile.Cards)?.cards ?: return false
+    val trimmed = sendRecipient.trim()
+    val name = SnsName.finished(sendRecipient)
+    return cards.any { it.address == trimmed || (name != null && it.sns == name) }
+}
+
 fun WalletModel.confirmTokenSend() {
-    if (sendBusy) return
+    if (sendBusy || sendConfirmHeld) return
     val row = holdings.snapshot.rows.firstOrNull { it.id == tokenDetailId } ?: return
     val amount = TokenSendRules.parseAmount(sendAmount, row.decimals, row.scaledUiMultiplier) ?: return
     val recipient = sendRecipient.trim()
-    if (!TokenSendRules.isPubkey(recipient)) return
     val rpc = RpcResolver.endpointForCluster(settings.cluster, settings)
-        if (rpc == null) {
+    if (rpc == null) {
         sendError = "send.network"
         return
     }
+    if (TokenSendRules.isPubkey(recipient)) {
+        startSend(row, amount, recipient, rpc)
+        return
+    }
+    val name = SnsName.finished(sendRecipient) ?: return
+    val pill = sendPill
+    val tap = recipient
+    val generation = sendGen
+    sendConfirmHeld = true
+    viewModelScope.launch {
+        val parsed = withContext(Dispatchers.IO) { SnsProxy.resolve(name) }
+        if (generation != sendGen || sendRecipient.trim() != tap) {
+            sendConfirmHeld = false
+            return@launch
+        }
+        when (SnsSchedule.confirm(tap, sendRecipient.trim(), pill, parsed)) {
+            SnsSchedule.Confirm.Drop -> sendConfirmHeld = false
+            SnsSchedule.Confirm.Fail -> {
+                sendPill = null
+                sendPillName = null
+                sendConfirmHeld = false
+            }
+            SnsSchedule.Confirm.UpdatePill -> {
+                sendPill = parsed
+                sendPillName = name
+                sendConfirmHeld = false
+            }
+            SnsSchedule.Confirm.Submit -> {
+                sendConfirmHeld = false
+                startSend(row, amount, parsed!!, rpc)
+            }
+        }
+    }
+}
+
+private fun WalletModel.startSend(row: HoldingRow, amount: BigInteger, recipient: String, rpc: String) {
     val seed = signingSeed ?: return
     val owner = address ?: return
     sendBusy = true

@@ -35,7 +35,7 @@ On the menu address-book list, the user drags a card by its grip and drops it in
 
 | Item | Where it goes |
 |------|----------------|
-| `.sns` names on a card or on send | [backlog/sns-names.md](../backlog/sns-names.md) |
+| `.sns` names on a card or on send | [0.20.0](../0.20.0/INDEX.md) |
 | Drag reorder of accounts or of settings rows | Not this version |
 | Editing a saved address | Not this version. Delete and add again |
 | A change to Mobile Wallet Adapter or to `MwaActivity` | Not this version |

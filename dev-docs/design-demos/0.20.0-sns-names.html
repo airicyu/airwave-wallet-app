@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>0.20.0 SNS names</title>
+  <style>
+    :root { --bg:#0f1419; --elev:#161c24; --fill:#1e2630; --stroke:#2a3542; --soft:#222a34; --text:#e8eef4; --muted:#9aa7b4; --dim:#6b7785; --accent:#3d9cf0; --phone-w:390px; --phone-h:780px; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:#080b0e; color:var(--text); font-family:system-ui,sans-serif; }
+    .page { max-width:1400px; margin:0 auto; padding:24px; }
+    h1 { font-size:1.2rem; }
+    .lede { color:var(--muted); max-width:52rem; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(var(--phone-w),1fr)); gap:24px; align-items:start; }
+    .cap { font-size:.75rem; color:var(--dim); margin-bottom:8px; }
+    .phone { width:var(--phone-w); height:var(--phone-h); border:1px solid var(--stroke); border-radius:28px; background:var(--bg); display:flex; flex-direction:column; overflow:hidden; }
+    .bar { display:flex; align-items:center; padding:8px 4px; border-bottom:1px solid var(--soft); }
+    .bar .t { flex:1; text-align:center; font-weight:600; }
+    .body { flex:1; padding:16px; }
+    .bal { display:flex; justify-content:space-between; align-items:baseline; padding-bottom:12px; border-bottom:1px solid var(--soft); }
+    .bal b { font-variant-numeric:tabular-nums; }
+    .row { margin-top:18px; }
+    label { display:block; color:var(--muted); font-size:.86rem; margin-bottom:8px; }
+    .amt { display:flex; gap:8px; align-items:center; }
+    .field { flex:1; background:var(--fill); border:1px solid var(--stroke); border-radius:10px; padding:12px; color:var(--text); font-variant-numeric:tabular-nums; }
+    .field.mono { font-family:ui-monospace,monospace; font-size:.82rem; }
+    .field.dim { color:var(--dim); }
+    .field.on { border-color:var(--accent); }
+    .chip { border:1px solid var(--stroke); background:var(--elev); color:var(--text); border-radius:10px; padding:12px 14px; }
+    .chip.on { outline:2px solid var(--accent); }
+    .rec { display:flex; gap:8px; }
+    .book { width:44px; flex-shrink:0; border-radius:10px; border:1px solid var(--stroke); background:var(--fill); color:var(--muted); }
+    .resolved { display:flex; align-items:center; gap:14px; min-height:28px; margin-top:10px; color:var(--muted); font-size:.82rem; }
+    .group { display:inline-flex; align-items:center; gap:6px; }
+    .mark { color:var(--accent); display:inline-flex; }
+    .pill { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; background:#d7e9f8; color:#16324d; font-family:ui-monospace,monospace; font-size:.78rem; }
+    .dock { margin-top:auto; }
+    .phone { position:relative; }
+    .body { display:flex; flex-direction:column; min-height:0; }
+    .primary { width:100%; border:0; border-radius:10px; padding:12px; background:#2a3544; color:var(--dim); font-weight:650; }
+    .primary.go { background:var(--accent); color:#fff; }
+    .card { display:flex; gap:10px; align-items:center; padding:12px 0; border-bottom:1px solid var(--soft); }
+    .grip { color:var(--dim); }
+    .sub { color:var(--dim); font-family:ui-monospace,monospace; font-size:.78rem; }
+    .tabs { display:flex; border-bottom:1px solid var(--soft); }
+    .tabs span { flex:1; text-align:center; padding:10px; color:var(--dim); }
+    .tabs span.on { color:var(--accent); font-weight:600; border-bottom:2px solid var(--accent); }
+  </style>
+</head>
+<body>
+<div class="page">
+  <h1>0.20.0 SNS names</h1>
+  <p class="lede">Phone frames for the Android app. English labels match the extension captures. zh-Hant uses 對象地址 : and 地址或 name.sns. The recipient field keeps the typed text. The line under it is the only resolved address. A burst of typing cancels the previous timer and does not fire a resolve more than once per second. Confirm stays disabled while the line is a dash.</p>
+  <div class="grid">
+    <div>
+      <div class="cap">Send · empty</div>
+      <div class="phone">
+        <div class="bar"><span>‹</span><div class="t">Send SOL</div><span>⋮</span></div>
+        <div class="body">
+          <div class="bal"><span>Balance:</span><b>0.040842664 SOL</b></div>
+          <div class="row"><label>Amount</label><div class="amt"><div class="field">0.020421332</div><span class="chip on">50%</span><span class="chip">Max</span></div></div>
+          <div class="row"><label>Recipient</label><div class="rec"><div class="field mono dim">Address or name.sns</div><button class="book" type="button" aria-label="Choose address">▤</button></div>
+            <div class="resolved"><span>Address :</span><span class="group"><span>-</span></span></div></div>
+          <div class="dock"><button class="primary" type="button" disabled>Confirm</button></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="cap">Send · partial, no lookup</div>
+      <div class="phone">
+        <div class="bar"><span>‹</span><div class="t">Send SOL</div><span>⋮</span></div>
+        <div class="body">
+          <div class="bal"><span>Balance:</span><b>0.040842664 SOL</b></div>
+          <div class="row"><label>Amount</label><div class="amt"><div class="field">0.020421332</div><span class="chip">50%</span><span class="chip">Max</span></div></div>
+          <div class="row"><label>Recipient</label><div class="rec"><div class="field mono on">test</div><button class="book" type="button">▤</button></div>
+            <div class="resolved"><span>Address :</span><span class="group"><span>-</span></span></div></div>
+          <div class="dock"><button class="primary" type="button" disabled>Confirm</button></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="cap">Send · address in the book</div>
+      <div class="phone">
+        <div class="bar"><span>‹</span><div class="t">Send SOL</div><span>⋮</span></div>
+        <div class="body">
+          <div class="bal"><span>Balance:</span><b>0.040842664 SOL</b></div>
+          <div class="row"><label>Amount</label><div class="amt"><div class="field">0.020421332</div><span class="chip">50%</span><span class="chip">Max</span></div></div>
+          <div class="row"><label>Recipient</label><div class="rec"><div class="field mono">DemoPubkey11111111111111111111111111</div><button class="book" type="button">▤</button></div>
+            <div class="resolved"><span>Address :</span><span class="group"><span class="mark" aria-hidden="true">▤</span><span class="pill">Demo…1111 <span aria-hidden="true">⧉</span></span></span></div></div>
+          <div class="dock"><button class="primary go" type="button">Confirm</button></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="cap">Send · name.sns resolved, not in the book</div>
+      <div class="phone">
+        <div class="bar"><span>‹</span><div class="t">Send SOL</div><span>⋮</span></div>
+        <div class="body">
+          <div class="bal"><span>Balance:</span><b>0.040842664 SOL</b></div>
+          <div class="row"><label>Amount</label><div class="amt"><div class="field">0.020421332</div><span class="chip">50%</span><span class="chip">Max</span></div></div>
+          <div class="row"><label>Recipient</label><div class="rec"><div class="field mono on">name.sns</div><button class="book" type="button">▤</button></div>
+            <div class="resolved"><span>Address :</span><span class="group"><span class="pill">Demo…1111 <span aria-hidden="true">⧉</span></span></span></div></div>
+          <div class="dock"><button class="primary go" type="button">Confirm</button></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="cap">Send · stored .sns, not resolved</div>
+      <div class="phone">
+        <div class="bar"><span>‹</span><div class="t">Send SOL</div><span>⋮</span></div>
+        <div class="body">
+          <div class="bal"><span>Balance:</span><b>0.040842664 SOL</b></div>
+          <div class="row"><label>Amount</label><div class="amt"><div class="field">0.020421332</div><span class="chip">50%</span><span class="chip">Max</span></div></div>
+          <div class="row"><label>Recipient</label><div class="rec"><div class="field mono on">missing.sns</div><button class="book" type="button">▤</button></div>
+            <div class="resolved"><span>Address :</span><span class="group"><span class="mark">▤</span><span>-</span></span></div></div>
+          <div class="dock"><button class="primary" type="button" disabled>Confirm</button></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="cap">Address book · address card and .sns card</div>
+      <div class="phone">
+        <div class="bar"><span>‹</span><div class="t">Address book</div><span>+</span></div>
+        <div class="body">
+          <div class="card"><span class="grip">⋮⋮</span><div><div>Alice</div><div class="sub">Demo…1111 ⧉</div></div></div>
+          <div class="card"><span class="grip">⋮⋮</span><div><div>Ada</div><div class="sub">name.sns</div></div></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="cap">Add · one target field</div>
+      <div class="phone">
+        <div class="bar"><span>‹</span><div class="t">Add</div><span style="width:24px"></span></div>
+        <div class="body">
+          <div class="row"><label>Name</label><div class="field dim">Optional</div></div>
+          <div class="row"><label>Address</label><div class="field mono dim">Address or name.sns</div></div>
+          <div class="dock"><button class="primary" type="button" disabled>Add</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

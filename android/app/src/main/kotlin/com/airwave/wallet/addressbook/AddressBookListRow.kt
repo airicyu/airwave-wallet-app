@@ -47,7 +47,6 @@ import com.airwave.wallet.session.WalletModel
 import com.airwave.wallet.shell.HomeDestination
 import com.airwave.wallet.theme.AirwaveColors
 import com.airwave.wallet.ui.CopyIcon
-import com.airwave.wallet.vault.BurnerKeys
 
 @Composable
 internal fun AddressBookRow(
@@ -93,12 +92,14 @@ internal fun AddressBookRow(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     androidx.compose.material3.Text(
-                        BurnerKeys.short(card.address),
+                        card.line(),
                         color = AirwaveColors.TextMuted,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 12.sp,
                     )
-                    CopyIcon(card.address, model.t("accounts.copy"), model.t("copy.copied"), size = 14.dp)
+                    if (card.address != null) {
+                        CopyIcon(card.address, model.t("accounts.copy"), model.t("copy.copied"), size = 14.dp)
+                    }
                 }
             }
             BookSideButton(

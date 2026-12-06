@@ -3,6 +3,7 @@ package com.airwave.wallet.home
 import com.airwave.wallet.holdings.BaseUnits
 import com.airwave.wallet.holdings.HoldingIds
 import com.airwave.wallet.holdings.ScaledUiAmount
+import com.airwave.wallet.sns.SnsName
 import com.airwave.wallet.vault.BurnerKeys
 import java.math.BigDecimal
 import java.math.BigInteger
@@ -45,8 +46,17 @@ object TokenSendRules {
         false
     }
 
-    fun confirmEnabled(amount: String, recipient: String, decimals: Int, multiplier: BigDecimal? = null): Boolean =
-        parseAmount(amount, decimals, multiplier) != null && isPubkey(recipient)
+    fun confirmEnabled(
+        amount: String,
+        recipient: String,
+        decimals: Int,
+        multiplier: BigDecimal? = null,
+        resolved: String? = null,
+    ): Boolean {
+        if (parseAmount(amount, decimals, multiplier) == null) return false
+        if (isPubkey(recipient)) return true
+        return SnsName.finished(recipient) != null && resolved != null && isPubkey(resolved)
+    }
 
     fun isNative(id: String): Boolean = id == HoldingIds.NATIVE
 }

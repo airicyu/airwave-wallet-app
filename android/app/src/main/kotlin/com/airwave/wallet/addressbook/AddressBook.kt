@@ -1,12 +1,24 @@
 package com.airwave.wallet.addressbook
 
+import com.airwave.wallet.sns.SnsName
 import com.airwave.wallet.vault.BurnerKeys
 
 /**
- * One saved contact: a display name and a Solana address.
+ * One saved contact: a display name and either a Solana address or a `.sns` name.
  * The file store owns persistence. This type does not read disk.
  */
-data class AddressCard(val id: String, val name: String, val address: String)
+data class AddressCard(
+    val id: String,
+    val name: String,
+    val address: String? = null,
+    val sns: String? = null,
+) {
+    /** The string written into the send field. */
+    fun target(): String = sns ?: address.orEmpty()
+
+    /** The second line: the stored name, or the short address. */
+    fun line(): String = sns ?: BurnerKeys.short(address.orEmpty())
+}
 
 /**
  * The book as loaded from disk: either a card list or bytes that did not parse.
@@ -42,10 +54,15 @@ sealed class AddressBookChange {
 object AddressBookRules {
     const val NAME_MAX = 15
 
-    fun add(cards: List<AddressCard>, name: String, address: String, id: String): AddressBookChange {
+    fun add(cards: List<AddressCard>, name: String, target: String, id: String): AddressBookChange {
         val trimmedName = name.trim()
         if (trimmedName.length > NAME_MAX) return AddressBookChange.Rejected("addressCards.invalid")
-        val trimmedAddress = address.trim()
+        val sns = SnsName.finished(target)
+        if (sns != null) {
+            if (cards.any { it.sns == sns }) return AddressBookChange.Rejected("addressCards.duplicate")
+            return AddressBookChange.Saved(cards + AddressCard(id, trimmedName, sns = sns))
+        }
+        val trimmedAddress = target.trim()
         if (!isPubkey(trimmedAddress)) return AddressBookChange.Rejected("addressCards.invalid")
         if (cards.any { it.address == trimmedAddress }) return AddressBookChange.Rejected("addressCards.duplicate")
         return AddressBookChange.Saved(cards + AddressCard(id, trimmedName, trimmedAddress))

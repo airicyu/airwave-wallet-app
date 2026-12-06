@@ -42,6 +42,20 @@ class AddressBookTest {
     }
 
     @Test
+    fun snsCardAndBadFile() {
+        val saved = AddressBookRules.add(emptyList(), "Ada", " Name.SNS ", "s") as AddressBookChange.Saved
+        assertEquals("name.sns", saved.cards[0].sns)
+        assertEquals(null, saved.cards[0].address)
+        val again = AddressBookRules.add(saved.cards, "B", "name.sns", "t") as AddressBookChange.Rejected
+        assertEquals("addressCards.duplicate", again.key)
+        assertEquals("name.sns", readCard("s", "Ada", false, null, true, "name.sns")?.sns)
+        assertEquals(pubkey, readCard("a", "A", true, pubkey, false, null)?.address)
+        assertEquals(null, readCard("a", "A", true, pubkey, true, "name.sns"))
+        assertEquals(null, readCard("a", "A", false, null, false, null))
+        assertEquals(null, readCard("a", "A", false, null, true, ""))
+    }
+
+    @Test
     fun unreadableBytesStay() {
         val dir = Files.createTempDirectory("address-book").toFile()
         val file = dir.resolve("airwave.addressBook.v1")

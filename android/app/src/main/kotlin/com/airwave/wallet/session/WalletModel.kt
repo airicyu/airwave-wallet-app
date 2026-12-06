@@ -6,6 +6,7 @@ import com.airwave.wallet.shell.Tab
 import android.app.Application
 import android.util.Base64
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -95,7 +96,12 @@ class WalletModel(app: Application) : AndroidViewModel(app) {
         private set
     /** Recipient typed on the in-wallet send form. Memory only. */
     var sendRecipient by mutableStateOf("")
-        private set
+    var sendPill by mutableStateOf<String?>(null)
+    var sendConfirmHeld by mutableStateOf(false)
+    internal var sendGen by mutableIntStateOf(0)
+    internal var resolveJob: kotlinx.coroutines.Job? = null
+    internal var lastLookupAt: Long = 0L
+    var sendPillName by mutableStateOf<String?>(null)
     var sendBusy by mutableStateOf(false)
     var sendError by mutableStateOf<String?>(null)
     var sendTx by mutableStateOf<ByteArray?>(null)
@@ -268,11 +274,19 @@ class WalletModel(app: Application) : AndroidViewModel(app) {
 
     fun updateSendRecipient(value: String) {
         sendRecipient = value
+        sendGen += 1
+        armSnsResolve()
     }
 
     fun clearSendForm() {
+        resolveJob?.cancel()
+        resolveJob = null
+        sendGen += 1
         sendAmount = ""
         sendRecipient = ""
+        sendPill = null
+        sendPillName = null
+        sendConfirmHeld = false
         sendTx = null
         sendSig = null
         sendError = null

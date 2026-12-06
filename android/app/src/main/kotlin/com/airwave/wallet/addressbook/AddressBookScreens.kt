@@ -57,8 +57,6 @@ import com.airwave.wallet.home.TokenSendRules
 import com.airwave.wallet.session.WalletModel
 import com.airwave.wallet.shell.HomeDestination
 import com.airwave.wallet.theme.AirwaveColors
-import com.airwave.wallet.vault.BurnerKeys
-
 @Composable
 internal fun AddressBookListScreen(model: WalletModel) {
     val book = model.addressBook
@@ -180,7 +178,7 @@ internal fun AddressBookListScreen(model: WalletModel) {
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
             title = { Text(model.t("addressCards.deleteTitle")) },
-            text = { Text(BurnerKeys.short(deleting.address)) },
+            text = { Text(deleting.line()) },
             confirmButton = {
                 TextButton(onClick = {
                     pendingDelete = null
@@ -200,7 +198,7 @@ internal fun AddressBookAddScreen(model: WalletModel) {
     var address by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     val trimmed = address.trim()
-    val valid = TokenSendRules.isPubkey(trimmed)
+    val valid = TokenSendRules.isPubkey(trimmed) || com.airwave.wallet.sns.SnsName.finished(address) != null
     val invalidVisible = trimmed.isNotEmpty() && !valid
     Column(Modifier.fillMaxSize().background(AirwaveColors.Bg)) {
         HomeBackBar(model, model.t("addressCards.add"))
@@ -208,7 +206,7 @@ internal fun AddressBookAddScreen(model: WalletModel) {
             FieldLabel(model.t("addressCards.name"))
             BookField(name, model.t("common.optional")) { name = it.take(AddressBookRules.NAME_MAX) }
             FieldLabel(model.t("addressCards.address"))
-            BookField(address, "") {
+            BookField(address, model.t("send.recipientPlaceholder")) {
                 address = it
                 error = null
             }
@@ -250,7 +248,7 @@ internal fun AddressBookRenameScreen(model: WalletModel) {
             if (card == null) {
                 Text(model.t("addressCards.notFound"), color = AirwaveColors.Danger)
             } else {
-                Text(BurnerKeys.short(card.address), color = AirwaveColors.TextMuted, fontSize = 13.sp)
+                Text(card.line(), color = AirwaveColors.TextMuted, fontSize = 13.sp)
                 FieldLabel(model.t("addressCards.name"))
                 BookField(name, model.t("common.optional")) { name = it.take(AddressBookRules.NAME_MAX) }
                 if (error != null) {
@@ -296,10 +294,10 @@ internal fun AddressBookPickRows(model: WalletModel, onPick: (String) -> Unit) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp)) {
                 book.cards.forEach { card ->
                     PickCard(
-                        label = card.name.ifBlank { BurnerKeys.short(card.address) },
-                        address = card.address,
+                        label = card.name,
+                        address = card.line(),
                         mark = R.drawable.ic_stroke_book to Color(0xFF6CB4E8),
-                        onClick = { onPick(card.address) },
+                        onClick = { onPick(card.target()) },
                     )
                 }
             }

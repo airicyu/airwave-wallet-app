@@ -8,16 +8,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,54 +68,75 @@ fun TokenSendScreen(model: WalletModel) {
     val native = TokenSendRules.isNative(row.id)
     val half = TokenSendRules.halfLabel(row.raw, row.decimals, row.scaledUiMultiplier)
     val max = TokenSendRules.maxLabel(row.raw, row.decimals, native, fee, row.scaledUiMultiplier)
-    val enabled = TokenSendRules.confirmEnabled(model.sendAmount, model.sendRecipient, row.decimals, row.scaledUiMultiplier)
+    val enabled = TokenSendRules.confirmEnabled(
+        model.sendAmount,
+        model.sendRecipient,
+        row.decimals,
+        row.scaledUiMultiplier,
+        model.sendPill,
+    ) && !model.sendConfirmHeld
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         HomeBackBar(model, model.t("send.titleWithSymbol").replace("{symbol}", row.symbol))
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-            Text(model.t("send.balance"), color = AirwaveColors.TextMuted, fontSize = 13.sp)
-            Text(
-                ScaledUiAmount.label(row.raw, row.decimals, row.scaledUiMultiplier) + " " + row.symbol,
-                color = AirwaveColors.Text,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
-            )
-            Text(model.t("send.amount"), color = AirwaveColors.TextMuted, fontSize = 13.sp)
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                SendField(
-                    model.sendAmount,
-                    "0",
-                    Modifier.weight(1f),
-                ) { model.updateSendAmount(it) }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            Row(
+                Modifier.padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(model.t("send.balance"), color = AirwaveColors.TextMuted, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+                Text(
+                    ScaledUiAmount.label(row.raw, row.decimals, row.scaledUiMultiplier) + " " + row.symbol,
+                    color = AirwaveColors.Text,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.weight(1f).padding(start = 12.dp),
+                )
+            }
+            HorizontalDivider(Modifier.padding(top = 18.dp, bottom = 20.dp), color = AirwaveColors.Stroke)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(model.t("send.amount"), color = AirwaveColors.TextDim, fontSize = 13.sp)
+                SendField(model.sendAmount, "0", Modifier.weight(1f)) { model.updateSendAmount(it) }
                 Chip("50%", half != null) { if (half != null) model.updateSendAmount(half) }
                 Chip(model.t("send.max"), max != null) { if (max != null) model.updateSendAmount(max) }
             }
             Text(
                 model.t("send.recipient"),
-                color = AirwaveColors.TextMuted,
+                color = AirwaveColors.TextDim,
                 fontSize = 13.sp,
-                modifier = Modifier.padding(top = 16.dp),
+                modifier = Modifier.padding(top = 28.dp, bottom = 10.dp),
             )
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 SendField(
                     model.sendRecipient,
                     model.t("send.recipientPlaceholder"),
                     Modifier.weight(1f),
                 ) { model.updateSendRecipient(it) }
-                IconButton(
-                    onClick = { model.push(com.airwave.wallet.shell.HomeDestination.SendPickAddress) },
-                    modifier = Modifier
-                        .size(44.dp)
-                        .semantics { contentDescription = model.t("addressCards.pick") },
+                Box(
+                    Modifier
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .border(1.dp, AirwaveColors.Stroke, RoundedCornerShape(8.dp))
+                        .background(AirwaveColors.Fill)
+                        .semantics { contentDescription = model.t("addressCards.pick") }
+                        .clickable { model.push(com.airwave.wallet.shell.HomeDestination.SendPickAddress) },
+                    contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         painterResource(R.drawable.ic_stroke_book),
                         contentDescription = null,
-                        tint = AirwaveColors.Text,
+                        tint = AirwaveColors.TextMuted,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }
+            ResolvedRecipientLine(model)
             model.sendError?.let {
                 Text(model.t(it), color = AirwaveColors.Danger, modifier = Modifier.padding(top = 12.dp))
             }
@@ -186,7 +208,7 @@ fun SendPickScreen(model: WalletModel) {
                 rows.forEach { row ->
                     PickCard(
                         label = row.label.ifBlank { row.address },
-                        address = row.address,
+                        address = BurnerKeys.short(row.address),
                         mark = accountMark(row),
                         onClick = {
                             model.updateSendRecipient(row.address)
@@ -204,15 +226,17 @@ private fun SendField(value: String, placeholder: String, modifier: Modifier, on
     BasicTextField(
         value = value,
         onValueChange = onChange,
-        textStyle = TextStyle(color = AirwaveColors.Text, fontSize = 16.sp),
+        textStyle = TextStyle(color = AirwaveColors.Text, fontSize = 15.sp),
         cursorBrush = SolidColor(AirwaveColors.Accent),
         singleLine = true,
         modifier = modifier
-            .border(1.dp, AirwaveColors.Stroke, RoundedCornerShape(10.dp))
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .height(40.dp)
+            .border(1.dp, AirwaveColors.StrokeSoft, RoundedCornerShape(8.dp))
+            .background(AirwaveColors.Fill, RoundedCornerShape(8.dp))
+            .padding(horizontal = 12.dp),
         decorationBox = { inner ->
-            Box {
-                if (value.isEmpty()) Text(placeholder, color = AirwaveColors.TextDim, fontSize = 16.sp)
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                if (value.isEmpty()) Text(placeholder, color = AirwaveColors.TextDim, fontSize = 15.sp)
                 inner()
             }
         },
@@ -223,14 +247,17 @@ private fun SendField(value: String, placeholder: String, modifier: Modifier, on
 private fun Chip(label: String, enabled: Boolean, onClick: () -> Unit) {
     Text(
         label,
-        color = if (enabled) AirwaveColors.Text else AirwaveColors.TextDim,
-        fontSize = 13.sp,
+        color = if (enabled) AirwaveColors.TextMuted else AirwaveColors.TextDim,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
         modifier = Modifier
-            .padding(start = 8.dp)
-            .clip(RoundedCornerShape(999.dp))
-            .border(1.dp, AirwaveColors.Stroke, RoundedCornerShape(999.dp))
+            .height(40.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .border(1.dp, AirwaveColors.Stroke, RoundedCornerShape(8.dp))
+            .background(AirwaveColors.Fill)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 10.dp)
+            .wrapContentHeight(Alignment.CenterVertically),
     )
 }
 
@@ -283,7 +310,7 @@ internal fun PickCard(label: String, address: String, mark: Pair<Int, Color>, on
         )
         Column(Modifier.padding(start = 12.dp)) {
             Text(label, color = AirwaveColors.Text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-            Text(BurnerKeys.short(address), color = AirwaveColors.TextMuted, fontSize = 13.sp)
+            Text(address, color = AirwaveColors.TextMuted, fontSize = 13.sp)
         }
     }
 }

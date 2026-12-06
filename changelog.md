@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.0 — 2026-12-06
+
+### SNS names
+
+Public Send accepts a Solana address or one finished `.sns` name. The field keeps the typed text. A line under it shows the address that Confirm will use, or a dash while the name is unfinished or unknown. Resolution is `GET https://sdk-proxy-v2.sns.id/resolve/{domain}` with no query. A burst of typing keeps one lookup, and the next lookup waits one second. Confirm resolves a name again and sends only when that address is the one on the line. The address book stores either an address or a `.sns` name. A saved target shows a book mark on that line.
+
+---
+
 ## 0.19.0 — 2026-12-06
 
 ### Close empty token accounts
