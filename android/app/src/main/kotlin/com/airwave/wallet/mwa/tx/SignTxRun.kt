@@ -60,7 +60,7 @@ object SignTxRun {
         val ui = if (sim == null) {
             failed(devnetStrip, "SIM_RPC", prepared)
         } else if (sim.err != null) {
-            failed(devnetStrip, sim.err, prepared)
+            failedOnChain(devnetStrip, sim, prepared)
         } else {
             success(devnetStrip, prepared, sim, signer, settings)
         }
@@ -84,6 +84,14 @@ object SignTxRun {
             editable = false,
             cuWriteError = false,
             instructions = emptyList(),
+        )
+
+    private fun failedOnChain(devnetStrip: Boolean, sim: TxSimulation, prepared: SignTxPrepared): SignTxUi =
+        base(devnetStrip, prepared).copy(
+            failureTitle = true,
+            failureReason = SignTxFail.shortReason(sim.logs, SignTxFail.compact(sim.err)),
+            failSnapshot = SignTxFail.snapshot(SignTxFail.pretty(sim.err), sim.logs),
+            deltas = emptyList(),
         )
 
     private fun failed(devnetStrip: Boolean, reason: String, prepared: SignTxPrepared): SignTxUi =

@@ -44,4 +44,6 @@ data class SignTxUi(
     val cuWriteError: Boolean,
     val instructions: List<String>,
     val sendFailure: Boolean = false,
+    /** Pretty err and log tail for the failure sheet. Null when this failure has no sheet. */
+    val failSnapshot: String? = null,
 )

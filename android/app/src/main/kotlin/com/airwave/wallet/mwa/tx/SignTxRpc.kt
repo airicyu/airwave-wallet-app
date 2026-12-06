@@ -7,7 +7,8 @@ import java.util.Base64
 
 /** One simulateTransaction value, or null when the RPC call itself failed. */
 data class TxSimulation(
-    val err: String?,
+    val err: Any?,
+    val logs: List<String> = emptyList(),
     val unitsConsumed: Long?,
     val preBalances: List<BigInteger>?,
     val postBalances: List<BigInteger>?,
@@ -38,10 +39,13 @@ object SignTxRpc {
         )
         val value = post(rpcUrl, "simulateTransaction", params)?.optJSONObject("result")?.optJSONObject("value")
             ?: return null
-        val err = if (value.isNull("err")) null else value.get("err").toString()
+        val err = if (value.isNull("err")) null else value.get("err")
         val units = if (value.isNull("unitsConsumed")) null else value.optLong("unitsConsumed")
+        val logs = value.optJSONArray("logs")
+        val kept = if (logs == null) emptyList() else List(logs.length()) { logs.optString(it) }
         return TxSimulation(
             err,
+            SignTxFail.tail(kept),
             units,
             balances(value, "preBalances"),
             balances(value, "postBalances"),

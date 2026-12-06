@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -59,7 +58,6 @@ import com.airwave.wallet.mwa.tx.SignTxIx
 import com.airwave.wallet.mwa.tx.SignTxMath
 import com.airwave.wallet.mwa.tx.SignTxUi
 import com.airwave.wallet.mwa.tx.SignTxWire
-import com.airwave.wallet.ui.CopyIcon
 import com.airwave.wallet.home.HoldingShield
 import com.airwave.wallet.theme.AirwaveColors
 import com.airwave.wallet.vault.BurnerKeys
@@ -94,11 +92,12 @@ internal fun SignTxBody(
     val ui = surface.signUi
     var openFee by remember { mutableStateOf(false) }
     var openIx by remember { mutableStateOf(false) }
-    var openFail by remember { mutableStateOf(true) }
+    var failSheet by remember { mutableStateOf<String?>(null) }
     var limitDraft by remember(ui?.cuLimit) { mutableStateOf(ui?.cuLimit.orEmpty()) }
     var secondDraft by remember(ui?.secondField) { mutableStateOf(ui?.secondField.orEmpty()) }
     val context = LocalContext.current
     val mismatch = ui?.mismatch
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
@@ -159,31 +158,7 @@ internal fun SignTxBody(
                         model.approving && pending.kind == WalletOperationKind.SignAndSend ->
                             Text(model.t("mwa.signSend.sending"), color = AirwaveColors.TextMuted)
                         ui == null || ui.loading -> Text(model.t("mwa.signTx.estimating"), color = AirwaveColors.TextMuted)
-                        ui.failureTitle -> {
-                            Text(
-                                model.t(if (ui.sendFailure) "mwa.signSend.sendFail" else "mwa.signTx.failTitle"),
-                                color = AirwaveColors.Danger,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Text(ui.failureReason.orEmpty(), color = AirwaveColors.Text)
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    model.t("mwa.signTx.failDetails"),
-                                    color = AirwaveColors.TextMuted,
-                                    modifier = Modifier.weight(1f).clickable { openFail = !openFail },
-                                )
-                                CopyIcon(
-                                    text = ui.failureReason.orEmpty(),
-                                    idleLabel = model.t("accounts.copy"),
-                                    copiedLabel = model.t("copy.copied"),
-                                    idleTint = AirwaveColors.Text,
-                                )
-                            }
-                            if (openFail) {
-                                Text(ui.failureReason.orEmpty(), color = AirwaveColors.TextMuted, modifier = Modifier.heightIn(max = 320.dp))
-                            }
-                            Text(model.t("mwa.signTx.failHint"), color = AirwaveColors.TextMuted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-                        }
+                        ui.failureTitle -> SignTxFailure(model, ui) { snap -> failSheet = snap }
                         ui.deltas.isEmpty() -> Unit
                         else -> ui.deltas.forEach { DeltaRow(it) }
                     }
@@ -230,6 +205,11 @@ internal fun SignTxBody(
             onGhost = onReject,
             onPrimary = onApprove,
         )
+    }
+    val sheet = failSheet
+    if (sheet != null) {
+        SignTxFailSheet(model, sheet) { failSheet = null }
+    }
     }
 }
 
